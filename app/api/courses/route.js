@@ -7,8 +7,11 @@ const ICONS = ["atom", "heart-pulse", "landmark", "briefcase", "graduation-cap",
 export async function GET() {
   try {
     const pool = getPool();
+    const [categoryRows] = await pool.query(
+      "SELECT id, icon, category_name, sortorder FROM course_category WHERE status = 1 AND (hide = 0 OR hide IS NULL) ORDER BY sortorder ASC, id DESC"
+    );
     const [courseRows] = await pool.query(
-      "SELECT ID, coursename, category, tagline, fees, description FROM course_new WHERE status = 1 AND (is_hidden = 0 OR is_hidden IS NULL) ORDER BY sortorder ASC, ID DESC"
+      "SELECT ID, coursename, category, course_categoryid, tagline, fees, description FROM course_new WHERE status = 1 AND (is_hidden = 0 OR is_hidden IS NULL) ORDER BY sortorder ASC, ID DESC"
     );
     const [batchRows] = await pool.query(
       "SELECT ID, batchname, course, start_date, end_date, faculty, center_name, fees, batch_time, batch_type FROM batches WHERE status = 1 AND (is_hidden = 0 OR is_hidden IS NULL) AND (is_archive = 0 OR is_archive IS NULL) ORDER BY sortorder ASC, ID DESC"
@@ -31,6 +34,7 @@ export async function GET() {
       return {
         id: String(row.ID),
         category: row.category || row.tagline || "Academic Wing",
+        courseCategoryId: row.course_categoryid ? String(row.course_categoryid) : "",
         stage: row.category || row.tagline || "Course Wing",
         title,
         subtitle: row.fees ? `Course Fee: ₹${Number(row.fees).toLocaleString("en-IN")}` : "Structured Track",
@@ -66,7 +70,14 @@ export async function GET() {
       };
     });
 
-    return NextResponse.json({ courses, batches, source: "mysql" });
+    const categories = (categoryRows || []).map((cat) => ({
+      id: String(cat.id),
+      name: cat.category_name,
+      icon: cat.icon || "",
+      sortorder: cat.sortorder ?? 50,
+    }));
+
+    return NextResponse.json({ categories, courses, batches, source: "mysql" });
   } catch (err) {
     console.error("GET /api/courses error:", err.message);
     return NextResponse.json({ courses: COURSES_DATA, batches: BATCHES_DATA, source: "fallback" });

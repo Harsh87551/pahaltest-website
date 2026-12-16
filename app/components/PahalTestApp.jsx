@@ -86,6 +86,7 @@ export default function PahalTestApp() {
   const [liveTests, setLiveTests] = useState(TESTS_DATA);
   const [liveMaterials, setLiveMaterials] = useState(MATERIALS_DATA);
   const [liveCourses, setLiveCourses] = useState(COURSES_DATA);
+  const [liveCategories, setLiveCategories] = useState([]);
   const [livePastPapers, setLivePastPapers] = useState([]);
   const [liveBranches, setLiveBranches] = useState([
     "Hauz Khas",
@@ -93,6 +94,8 @@ export default function PahalTestApp() {
     "Gurgaon",
     "Lucknow",
   ]);
+  const [selectedCategoryObj, setSelectedCategoryObj] = useState(null);
+  const [modalCategoryObj, setModalCategoryObj] = useState(null);
   const [selectedCourseObj, setSelectedCourseObj] = useState(null);
   const [selectedTestForEnroll, setSelectedTestForEnroll] = useState(null);
   const [testSearch, setTestSearch] = useState("");
@@ -147,6 +150,7 @@ export default function PahalTestApp() {
     fetch("/api/courses")
       .then((r) => r.json())
       .then((d) => {
+        if (Array.isArray(d.categories)) setLiveCategories(d.categories);
         if (Array.isArray(d.courses)) setLiveCourses(d.courses);
       })
       .catch(() => {});
@@ -258,7 +262,10 @@ export default function PahalTestApp() {
     }
   }, [modalState]);
 
-  const closeModal = () => setModalState(null);
+  const closeModal = () => {
+    setModalCategoryObj(null);
+    setModalState(null);
+  };
 
   // Revoke photo object URL when leaving brief
   useEffect(() => {
@@ -787,26 +794,116 @@ export default function PahalTestApp() {
     );
   };
 
+  const getCoursesForCategory = (cat) => {
+    if (!cat) return liveCourses;
+    const byId = liveCourses.filter(
+      (c) => c.courseCategoryId && String(c.courseCategoryId) === String(cat.id)
+    );
+    if (byId.length > 0) return byId;
+    return liveCourses.filter((c) => matchesCourseItem(cat.name, c.title));
+  };
+
   const examSectionNode = (
     <section className={isMobile ? "examsection" : "wrap examsection"}>
-      <h2>Choose your exam</h2>
-      <div className="tiles">
-        {liveCourses.map((c, i) => {
-          const artIdx = getCourseArtIdx(c.title, i);
-          return (
-            <button
-              key={c.id || c.title}
-              type="button"
-              className="tile"
-              onClick={() => openHub(artIdx, 0, 0, c)}
-            >
-              <span dangerouslySetInnerHTML={{ __html: examArtSvg(artIdx) }} />
-              {c.title}
-              <small>{c.category || type[artIdx]}</small>
-            </button>
-          );
-        })}
-      </div>
+      {liveCategories.length > 0 && selectedCategoryObj ? (
+        <>
+          <div className="spread" style={{ marginBottom: "18px", gap: "12px", flexWrap: "wrap" }}>
+            <div className="flex" style={{ gap: "12px", flexWrap: "wrap" }}>
+              <button
+                type="button"
+                className="btn"
+                style={{ minHeight: "38px", padding: "7px 14px", fontSize: "0.86rem" }}
+                onClick={() => setSelectedCategoryObj(null)}
+              >
+                ← All Exams
+              </button>
+              <h2 style={{ margin: 0 }}>{selectedCategoryObj.name} Courses</h2>
+            </div>
+            <span className="meta">Select a course to view test series, study material &amp; past papers</span>
+          </div>
+          <div className="tiles">
+            {getCoursesForCategory(selectedCategoryObj).map((c, i) => {
+              const artIdx = getCourseArtIdx(c.title, i);
+              return (
+                <button
+                  key={c.id || c.title}
+                  type="button"
+                  className="tile"
+                  onClick={() => openHub(artIdx, 0, 0, c)}
+                >
+                  {selectedCategoryObj.icon ? (
+                    <img
+                      src={selectedCategoryObj.icon}
+                      alt={c.title}
+                      className="art"
+                    />
+                  ) : (
+                    <span dangerouslySetInnerHTML={{ __html: examArtSvg(artIdx) }} />
+                  )}
+                  {c.title}
+                  <small>{c.category || type[artIdx]}</small>
+                </button>
+              );
+            })}
+          </div>
+        </>
+      ) : liveCategories.length > 0 ? (
+        <>
+          <h2>Choose your exam</h2>
+          <div className="tiles">
+            {liveCategories.map((cat, i) => {
+              const artIdx = getCourseArtIdx(cat.name, i);
+              const catCourses = getCoursesForCategory(cat);
+              return (
+                <button
+                  key={cat.id || cat.name}
+                  type="button"
+                  className="tile"
+                  onClick={() => {
+                    if (catCourses.length === 1) {
+                      openHub(artIdx, 0, 0, catCourses[0]);
+                    } else {
+                      setSelectedCategoryObj(cat);
+                    }
+                  }}
+                >
+                  {cat.icon ? (
+                    <img src={cat.icon} alt={cat.name} className="art" />
+                  ) : (
+                    <span dangerouslySetInnerHTML={{ __html: examArtSvg(artIdx) }} />
+                  )}
+                  {cat.name}
+                  <small>
+                    {catCourses.length}{" "}
+                    {catCourses.length === 1 ? "Course" : "Courses"}
+                  </small>
+                </button>
+              );
+            })}
+          </div>
+        </>
+      ) : (
+        <>
+          <h2>Choose your exam</h2>
+          <div className="tiles">
+            {liveCourses.map((c, i) => {
+              const artIdx = getCourseArtIdx(c.title, i);
+              return (
+                <button
+                  key={c.id || c.title}
+                  type="button"
+                  className="tile"
+                  onClick={() => openHub(artIdx, 0, 0, c)}
+                >
+                  <span dangerouslySetInnerHTML={{ __html: examArtSvg(artIdx) }} />
+                  {c.title}
+                  <small>{c.category || type[artIdx]}</small>
+                </button>
+              );
+            })}
+          </div>
+        </>
+      )}
     </section>
   );
 
@@ -2109,36 +2206,141 @@ export default function PahalTestApp() {
 
             {modalState.type === "choose" && (
               <div className="matches">
-                {liveCourses.map((c, i) => {
-                  const artIdx = getCourseArtIdx(c.title, i);
-                  const isSelected = selectedCourseObj
-                    ? selectedCourseObj.title === c.title
-                    : examIdx === artIdx;
-                  return (
+                {liveCategories.length > 0 && modalCategoryObj ? (
+                  <>
                     <button
-                      key={c.id || c.title}
                       type="button"
-                      className={`match${isSelected ? " chosen" : ""}`}
-                      onClick={() => {
-                        closeModal();
-                        if (modalState.mode.startsWith("hub:")) {
-                          const targetTab = Number(modalState.mode.split(":")[1]) || 0;
-                          openHub(artIdx, targetTab, 0, c);
-                        } else {
-                          handleAction(`${modalState.mode}:${artIdx}`);
-                        }
+                      className="btn"
+                      style={{
+                        justifySelf: "start",
+                        minHeight: "36px",
+                        padding: "6px 12px",
+                        fontSize: "0.84rem",
+                        marginBottom: "4px",
                       }}
+                      onClick={() => setModalCategoryObj(null)}
                     >
-                      <span
-                        dangerouslySetInnerHTML={{ __html: examArtSvg(artIdx) }}
-                      />
-                      {c.title}
-                      <span className="meta">
-                        {c.category || detail[artIdx] || "Course"}
-                      </span>
+                      ← All Categories
                     </button>
-                  );
-                })}
+                    {getCoursesForCategory(modalCategoryObj).map((c, i) => {
+                      const artIdx = getCourseArtIdx(c.title, i);
+                      const isSelected = selectedCourseObj
+                        ? selectedCourseObj.title === c.title
+                        : examIdx === artIdx;
+                      return (
+                        <button
+                          key={c.id || c.title}
+                          type="button"
+                          className={`match${isSelected ? " chosen" : ""}`}
+                          onClick={() => {
+                            setModalCategoryObj(null);
+                            closeModal();
+                            if (modalState.mode.startsWith("hub:")) {
+                              const targetTab =
+                                Number(modalState.mode.split(":")[1]) || 0;
+                              openHub(artIdx, targetTab, 0, c);
+                            } else {
+                              handleAction(`${modalState.mode}:${artIdx}`);
+                            }
+                          }}
+                        >
+                          {modalCategoryObj.icon ? (
+                            <img
+                              src={modalCategoryObj.icon}
+                              alt={c.title}
+                              className="art"
+                            />
+                          ) : (
+                            <span
+                              dangerouslySetInnerHTML={{
+                                __html: examArtSvg(artIdx),
+                              }}
+                            />
+                          )}
+                          {c.title}
+                          <span className="meta">
+                            {c.category || detail[artIdx] || "Course"}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </>
+                ) : liveCategories.length > 0 ? (
+                  liveCategories.map((cat, i) => {
+                    const artIdx = getCourseArtIdx(cat.name, i);
+                    const catCourses = getCoursesForCategory(cat);
+                    return (
+                      <button
+                        key={cat.id || cat.name}
+                        type="button"
+                        className="match"
+                        onClick={() => {
+                          if (catCourses.length === 1) {
+                            closeModal();
+                            if (modalState.mode.startsWith("hub:")) {
+                              const targetTab =
+                                Number(modalState.mode.split(":")[1]) || 0;
+                              openHub(artIdx, targetTab, 0, catCourses[0]);
+                            } else {
+                              handleAction(`${modalState.mode}:${artIdx}`);
+                            }
+                          } else {
+                            setModalCategoryObj(cat);
+                          }
+                        }}
+                      >
+                        {cat.icon ? (
+                          <img src={cat.icon} alt={cat.name} className="art" />
+                        ) : (
+                          <span
+                            dangerouslySetInnerHTML={{
+                              __html: examArtSvg(artIdx),
+                            }}
+                          />
+                        )}
+                        {cat.name}
+                        <span className="meta">
+                          {catCourses.length}{" "}
+                          {catCourses.length === 1 ? "Course" : "Courses"} →
+                        </span>
+                      </button>
+                    );
+                  })
+                ) : (
+                  liveCourses.map((c, i) => {
+                    const artIdx = getCourseArtIdx(c.title, i);
+                    const isSelected = selectedCourseObj
+                      ? selectedCourseObj.title === c.title
+                      : examIdx === artIdx;
+                    return (
+                      <button
+                        key={c.id || c.title}
+                        type="button"
+                        className={`match${isSelected ? " chosen" : ""}`}
+                        onClick={() => {
+                          closeModal();
+                          if (modalState.mode.startsWith("hub:")) {
+                            const targetTab =
+                              Number(modalState.mode.split(":")[1]) || 0;
+                            openHub(artIdx, targetTab, 0, c);
+                          } else {
+                            handleAction(`${modalState.mode}:${artIdx}`);
+                          }
+                        }}
+                      >
+                        <span
+                          dangerouslySetInnerHTML={{
+                            __html: examArtSvg(artIdx),
+                          }}
+                        />
+                        {c.title}
+                        <span className="meta">
+                          {c.category || detail[artIdx] || "Course"}
+                        </span>
+                      </button>
+                    );
+                  })
+                )}
               </div>
             )}
 
