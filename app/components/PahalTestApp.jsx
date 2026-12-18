@@ -23,9 +23,7 @@ import {
 } from "../data/lmsData";
 import {
   EXAM_CHOICES,
-  buildWhatsAppUrl,
   getCourseBanner,
-  getShopEditionById,
 } from "../data/examCatalogueData";
 import {
   classifyPaperKind,
@@ -33,7 +31,6 @@ import {
 } from "../lib/catalogueFilters";
 // import CoursePracticeCard from "./CoursePracticeCard";
 import { Lock, CheckCircle2 } from "lucide-react";
-import ExamPaperShop from "./ExamPaperShop";
 import MaterialPaymentModal from "./MaterialPaymentModal";
 import RegistrationFormModal from "./RegistrationFormModal";
 
@@ -194,13 +191,10 @@ export default function PahalTestApp() {
     // Restore shareable course/shop route from URL query params
     try {
       const params = new URLSearchParams(window.location.search);
-      const viewParam = params.get("view");
       const examParam = params.get("exam");
       const degreeParam = params.get("degree") || "default";
       const tabParam = Number(params.get("tab") || 0);
-      if (viewParam === "shop") {
-        setPage("shop");
-      } else if (examParam) {
+      if (examParam) {
         const choice = EXAM_CHOICES.find((e) => e.key === examParam);
         if (choice) {
           setSelectedExamKey(choice.key);
@@ -228,7 +222,7 @@ export default function PahalTestApp() {
           );
         }
       })
-      .catch(() => {})
+      .catch(() => { })
       .finally(() => setCatalogueLoading(false));
 
     fetch("/api/materials")
@@ -240,7 +234,7 @@ export default function PahalTestApp() {
           );
         }
       })
-      .catch(() => {});
+      .catch(() => { });
 
     fetch("/api/tests")
       .then((r) => r.json())
@@ -251,7 +245,7 @@ export default function PahalTestApp() {
           );
         }
       })
-      .catch(() => {});
+      .catch(() => { });
 
     fetch("/api/past-papers")
       .then((r) => r.json())
@@ -262,7 +256,7 @@ export default function PahalTestApp() {
           );
         }
       })
-      .catch(() => {});
+      .catch(() => { });
 
     fetch("/api/branches")
       .then((r) => r.json())
@@ -270,7 +264,7 @@ export default function PahalTestApp() {
         if (Array.isArray(d.branches) && d.branches.length)
           setLiveBranches(d.branches);
       })
-      .catch(() => {});
+      .catch(() => { });
 
     const mq = window.matchMedia("(max-width:760px)");
     setIsMobile(mq.matches);
@@ -537,12 +531,6 @@ export default function PahalTestApp() {
     persistDb({ ...db, last: i, ...extra });
   };
 
-  const openShop = () => {
-    if (running) pauseTest();
-    syncUrl("view=shop");
-    navigateTo("shop");
-  };
-
   const openCourseRoute = (examKey, degreeKey = "default", t = 0) => {
     if (running) pauseTest();
     const banner = getCourseBanner(examKey, degreeKey);
@@ -680,8 +668,6 @@ export default function PahalTestApp() {
       if (running) pauseTest();
       syncUrl("");
       navigateTo("home");
-    } else if (op === "shop") {
-      openShop();
     } else if (op === "prep" || op === "pause") {
       openPrep();
     } else if (op === "choose") {
@@ -930,13 +916,12 @@ export default function PahalTestApp() {
 
                 <td className="py-4 px-4 whitespace-nowrap">
                   <span
-                    className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-bold ${
-                      isPaid
-                        ? isUnlocked
-                          ? "bg-[#e0f6e8] text-[#126040]"
-                          : "bg-[#ffebdc] text-[#973908]"
-                        : "bg-[#e0f6e8] text-[#126040]"
-                    }`}
+                    className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-bold ${isPaid
+                      ? isUnlocked
+                        ? "bg-[#e0f6e8] text-[#126040]"
+                        : "bg-[#ffebdc] text-[#973908]"
+                      : "bg-[#e0f6e8] text-[#126040]"
+                      }`}
                   >
                     {isPaid ? (
                       isUnlocked ? (
@@ -1025,13 +1010,12 @@ export default function PahalTestApp() {
                   </span>
                 </div>
                 <span
-                  className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-bold ${
-                    isPaid
-                      ? isUnlocked
-                        ? "bg-[#e0f6e8] text-[#126040]"
-                        : "bg-[#ffebdc] text-[#973908]"
-                      : "bg-[#e0f6e8] text-[#126040]"
-                  }`}
+                  className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-bold ${isPaid
+                    ? isUnlocked
+                      ? "bg-[#e0f6e8] text-[#126040]"
+                      : "bg-[#ffebdc] text-[#973908]"
+                    : "bg-[#e0f6e8] text-[#126040]"
+                    }`}
                 >
                   {isPaid
                     ? isUnlocked
@@ -1125,8 +1109,8 @@ export default function PahalTestApp() {
       tint === "orange"
         ? "bg-[#ffebdc] text-[#973908]"
         : tint === "lav"
-        ? "bg-[#edeaff] text-[#443583]"
-        : "bg-[#e0f6e8] text-[#126040]";
+          ? "bg-[#edeaff] text-[#443583]"
+          : "bg-[#e0f6e8] text-[#126040]";
     const iconName = m.icon === "video" ? "clock" : m.icon === "book-open" ? "book" : "doc";
     const price = Number(m.price || 0);
     const isPaid = price > 0;
@@ -1180,13 +1164,12 @@ export default function PahalTestApp() {
 
         <div className="flex w-full min-w-0 items-center justify-between gap-3 pt-3 border-t border-dashed border-[#d8d6d0]">
           <span
-            className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-bold ${
-              isPaid
-                ? isUnlocked
-                  ? "bg-[#e0f6e8] text-[#126040]"
-                  : "bg-[#ffebdc] text-[#973908]"
-                : "bg-[#e0f6e8] text-[#126040]"
-            }`}
+            className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-bold ${isPaid
+              ? isUnlocked
+                ? "bg-[#e0f6e8] text-[#126040]"
+                : "bg-[#ffebdc] text-[#973908]"
+              : "bg-[#e0f6e8] text-[#126040]"
+              }`}
           >
             {isPaid ? (
               isUnlocked ? (
@@ -1341,9 +1324,6 @@ export default function PahalTestApp() {
             <button type="button" onClick={() => handleAction("section:2")}>
               Past papers
             </button>
-            <button type="button" onClick={() => handleAction("shop")}>
-              Buy papers
-            </button>
           </nav>
 
           <div className="tools">
@@ -1426,9 +1406,9 @@ export default function PahalTestApp() {
                     <button
                       type="button"
                       className="btn"
-                      onClick={openShop}
+                      onClick={() => handleAction("pickpapers")}
                     >
-                      Buy exam papers →
+                      Browse past papers
                     </button>
                   </div>
                 </div>
@@ -1511,92 +1491,83 @@ export default function PahalTestApp() {
             {/* Dynamic Test Series Section (Live from DB) */}
             <section className="choose" style={{ borderTop: "1px solid var(--line)" }}>
               <div className="wrap">
-              <div className="spread" style={{ marginBottom: "18px", gap: "16px" }}>
-                <div>
-                  <span className="chip orange" style={{ marginBottom: "10px" }}>
-                    Live Test Series
-                  </span>
-                  <h2>Online Test Series</h2>
-                  <p style={{ marginTop: "6px" }}>
-                    Active test series from Pahal Design. Enroll directly to get started.
-                  </p>
-                </div>
-                <div className="actions">
-                  <input
-                    type="search"
-                    value={testSearch}
-                    onChange={(e) => setTestSearch(e.target.value)}
-                    placeholder="Search test series..."
-                    aria-label="Search live test series"
-                    style={{ width: "240px", minHeight: "44px", padding: "9px 14px" }}
-                  />
-                  <Link href="/tests" className="btn">
-                    View all →
-                  </Link>
-                </div>
-              </div>
-
-              {filteredHomeTests.length > 0 && (
-                <div style={{ marginTop: "18px" }}>
-                  {renderTestSeriesTable(filteredHomeTests)}
-                </div>
-              )}
-              {filteredHomeTests.length === 0 && (
-                <p className="meta" style={{ marginTop: "16px" }}>
-                  No active test series matched your search.
-                </p>
-              )}
-              </div>
-            </section>
-
-            {/* Dynamic Study Material Section (Live from DB) */}
-            <section className="wrap section">
                 <div className="spread" style={{ marginBottom: "18px", gap: "16px" }}>
                   <div>
-                    <span className="chip lav" style={{ marginBottom: "10px" }}>
-                      Curated Resources
+                    <span className="chip orange" style={{ marginBottom: "10px" }}>
+                      Live Test Series
                     </span>
-                    <h2>Study Material &amp; Notes</h2>
+                    <h2>Online Test Series</h2>
                     <p style={{ marginTop: "6px" }}>
-                      Downloadable PDFs, DPPs, and subject-wise material from Pahal Design.
+                      Active test series from Pahal Design. Enroll directly to get started.
                     </p>
                   </div>
                   <div className="actions">
                     <input
                       type="search"
-                      value={matSearch}
-                      onChange={(e) => setMatSearch(e.target.value)}
-                      placeholder="Search study material..."
-                      aria-label="Search live study material"
+                      value={testSearch}
+                      onChange={(e) => setTestSearch(e.target.value)}
+                      placeholder="Search test series..."
+                      aria-label="Search live test series"
                       style={{ width: "240px", minHeight: "44px", padding: "9px 14px" }}
                     />
-                    <Link href="/materials" className="btn">
+                    <Link href="/tests" className="btn">
                       View all →
                     </Link>
                   </div>
                 </div>
 
-                <div className="cards" style={{ marginTop: "18px" }}>
-                  {filteredHomeMaterials
-                    .slice(0, 6)
-                    .map((m, idx) => renderMaterialCard(m, idx))}
-                </div>
-                {filteredHomeMaterials.length === 0 && (
+                {filteredHomeTests.length > 0 && (
+                  <div style={{ marginTop: "18px" }}>
+                    {renderTestSeriesTable(filteredHomeTests)}
+                  </div>
+                )}
+                {filteredHomeTests.length === 0 && (
                   <p className="meta" style={{ marginTop: "16px" }}>
-                    No study material matched your search.
+                    No active test series matched your search.
                   </p>
                 )}
+              </div>
+            </section>
+
+            {/* Dynamic Study Material Section (Live from DB) */}
+            <section className="wrap section">
+              <div className="spread" style={{ marginBottom: "18px", gap: "16px" }}>
+                <div>
+                  <span className="chip lav" style={{ marginBottom: "10px" }}>
+                    Curated Resources
+                  </span>
+                  <h2>Study Material &amp; Notes</h2>
+                  <p style={{ marginTop: "6px" }}>
+                    Downloadable PDFs, DPPs, and subject-wise material from Pahal Design.
+                  </p>
+                </div>
+                <div className="actions">
+                  <input
+                    type="search"
+                    value={matSearch}
+                    onChange={(e) => setMatSearch(e.target.value)}
+                    placeholder="Search study material..."
+                    aria-label="Search live study material"
+                    style={{ width: "240px", minHeight: "44px", padding: "9px 14px" }}
+                  />
+                  <Link href="/materials" className="btn">
+                    View all →
+                  </Link>
+                </div>
+              </div>
+
+              <div className="cards" style={{ marginTop: "18px" }}>
+                {filteredHomeMaterials
+                  .slice(0, 6)
+                  .map((m, idx) => renderMaterialCard(m, idx))}
+              </div>
+              {filteredHomeMaterials.length === 0 && (
+                <p className="meta" style={{ marginTop: "16px" }}>
+                  No study material matched your search.
+                </p>
+              )}
             </section>
           </>
-        )}
-
-        {page === "shop" && (
-          <ExamPaperShop
-            onBack={() => handleAction("home")}
-            onSelectCourse={(examKey, degreeKey) =>
-              openCourseRoute(examKey, degreeKey, 0)
-            }
-          />
         )}
 
         {page === "select-degree" && (() => {
@@ -1689,7 +1660,6 @@ export default function PahalTestApp() {
             ["nid", "nift", "uceed", "ceed", "nata", "jee", "bfa"][examIdx] ||
             "nid";
           const banner = getCourseBanner(examKey, selectedDegreeKey);
-          const shopEdition = getShopEditionById(banner.shopEditionId);
           const activeCourseTitle =
             selectedCourseObj?.title || banner.courseMatch || exams[examIdx];
           const activeCourseSub =
@@ -1715,14 +1685,14 @@ export default function PahalTestApp() {
           const generalNiftMaterials =
             examKey === "nift"
               ? liveMaterials.filter((m) => {
-                  if (isDraftOrFiller(m.title, m.description)) return false;
-                  const hay = `${m.courseName} ${m.batchName} ${m.subject} ${m.title}`
-                    .toLowerCase()
-                    .replace(/\./g, "");
-                  const isNift = /\bnift\b/.test(hay);
-                  const hasSpecificDegree = /\b(bdes|mdes|mfm|bftech|mftech)\b/.test(hay);
-                  return isNift && !hasSpecificDegree;
-                })
+                if (isDraftOrFiller(m.title, m.description)) return false;
+                const hay = `${m.courseName} ${m.batchName} ${m.subject} ${m.title}`
+                  .toLowerCase()
+                  .replace(/\./g, "");
+                const isNift = /\bnift\b/.test(hay);
+                const hasSpecificDegree = /\b(bdes|mdes|mfm|bftech|mftech)\b/.test(hay);
+                return isNift && !hasSpecificDegree;
+              })
               : [];
 
           const copyShareableLink = () => {
@@ -1853,56 +1823,6 @@ export default function PahalTestApp() {
                       />
                     </div>
                   </div>
-
-                  {/* Matching Printed Edition (Years, Price & Delivery Fee) */}
-                  {shopEdition && (
-                    <div
-                      className="box"
-                      style={{
-                        marginTop: "16px",
-                        padding: "14px 18px",
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "space-between",
-                        gap: "12px",
-                        flexWrap: "wrap",
-                        background: "#fff",
-                      }}
-                    >
-                      <div>
-                        <span
-                          className="meta"
-                          style={{ fontSize: "0.78rem", display: "block" }}
-                        >
-                          PRINTED EDITION · PAID COLLECTION
-                        </span>
-                        <b>{shopEdition.name}</b> ({shopEdition.years}) •{" "}
-                        <b style={{ color: "#c84b14" }}>{shopEdition.price}</b>{" "}
-                        <span className="meta">· {shopEdition.delivery}</span>
-                      </div>
-                      <div className="flex" style={{ gap: "10px", flexWrap: "wrap" }}>
-                        <button
-                          type="button"
-                          className="btn"
-                          style={{ minHeight: "44px" }}
-                          onClick={openShop}
-                        >
-                          Full paper shop
-                        </button>
-                        <a
-                          href={buildWhatsAppUrl(
-                            `Hi Pahal Design, I want to order ${shopEdition.name} (${shopEdition.years}) at ${shopEdition.price} (${shopEdition.delivery}).`
-                          )}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="btn hot"
-                          style={{ minHeight: "44px" }}
-                        >
-                          {shopEdition.ctaLabel} on WhatsApp →
-                        </a>
-                      </div>
-                    </div>
-                  )}
 
                   <div className="tabs">
                     {sections.map((sec, n) => (
@@ -2037,291 +1957,252 @@ export default function PahalTestApp() {
                   </>
                 )}
 
-              {tab === 2 &&
-                (() => {
-                  const coursePapers = livePastPapers.filter(
-                    (p) =>
-                      !isDraftOrFiller(p.title, p.course) &&
-                      matchesCourseItem(activeCourseTitle, p.course, p.title)
-                  );
-                  const years = [
-                    ...new Set(
-                      coursePapers.map((p) => p.year).filter(Boolean)
-                    ),
-                  ].sort((a, b) => b - a);
-                  const visiblePapers = yearFilter
-                    ? coursePapers.filter((p) => p.year === yearFilter)
-                    : coursePapers;
+                {tab === 2 &&
+                  (() => {
+                    const coursePapers = livePastPapers.filter(
+                      (p) =>
+                        !isDraftOrFiller(p.title, p.course) &&
+                        matchesCourseItem(activeCourseTitle, p.course, p.title)
+                    );
+                    const years = [
+                      ...new Set(
+                        coursePapers.map((p) => p.year).filter(Boolean)
+                      ),
+                    ].sort((a, b) => b - a);
+                    const visiblePapers = yearFilter
+                      ? coursePapers.filter((p) => p.year === yearFilter)
+                      : coursePapers;
 
-                  return (
-                    <>
-                      <div className="spread">
-                        <div>
-                          <h2>{activeCourseTitle} Free Past Papers</h2>
-                          <p style={{ marginTop: "6px" }}>
-                            Free previous-year papers, reconstructions, and
-                            sample mocks for {activeCourseTitle} (kept separate
-                            from paid printed editions).
-                          </p>
-                        </div>
-                        {years.length > 0 && (
-                          <label className="pick">
-                            <select
-                              id="year"
-                              aria-label="Filter by year"
-                              value={yearFilter}
-                              onChange={(ev) =>
-                                setYearFilter(Number(ev.target.value))
-                              }
-                            >
-                              <option value={0}>All years</option>
-                              {years.map((y) => (
-                                <option key={y} value={y}>
-                                  {y}
-                                </option>
-                              ))}
-                            </select>
-                            <Icon name="down" size={18} />
-                          </label>
-                        )}
+                    return (
+                      <>
+                        <div className="spread">
+                          <div>
+                            <h2>{activeCourseTitle} Past Papers</h2>
+                            <p style={{ marginTop: "6px" }}>
+                              Previous-year papers, reconstructions, and sample
+                              mocks for {activeCourseTitle}.
+                            </p>
+                          </div>
                       </div>
 
-                      {visiblePapers.length > 0 ? (
-                        <div className="mt-5 rounded-[16px] border border-[#dededb] bg-white overflow-hidden">
-                          <table className="hidden md:table w-full text-left border-collapse">
-                            <thead>
-                              <tr className="border-b border-[#dededb] bg-[#fcf9f1] text-[11px] font-bold uppercase tracking-wider text-[#56595e]">
-                                <th className="py-3.5 px-5 w-24">Year</th>
-                                <th className="py-3.5 px-4">Paper Title</th>
-                                <th className="py-3.5 px-4 w-40">Type</th>
-                                <th className="py-3.5 px-4 w-28">Price</th>
-                                <th className="py-3.5 px-5 text-right w-60">Action</th>
-                              </tr>
-                            </thead>
-                            <tbody className="divide-y divide-[#ebe6db]">
-                              {visiblePapers.map((p) => {
-                                const kind = p.paperKind || classifyPaperKind(p.title);
-                                const price = Number(p.price || 0);
-                                const isPaid = price > 0;
-                                const isUnlocked =
-                                  !isPaid || unlockedPapers.includes(String(p.id));
-                                return (
-                                  <tr
-                                    key={p.id}
-                                    className="transition-colors hover:bg-[#fcf9f1]/70 align-middle"
-                                  >
-                                    <td className="py-4 px-5 whitespace-nowrap">
-                                      <span
-                                        className="chip orange"
-                                        style={{ fontSize: "0.78rem", padding: "5px 10px" }}
+                          {visiblePapers.length > 0 ? (
+                            <div className="mt-5 rounded-[16px] border border-[#dededb] bg-white overflow-hidden">
+                              <table className="hidden md:table w-full text-left border-collapse">
+                                <thead>
+                                  <tr className="border-b border-[#dededb] bg-[#fcf9f1] text-[11px] font-bold uppercase tracking-wider text-[#56595e]">
+                                    <th className="py-3.5 px-5 w-24">Year</th>
+                                    <th className="py-3.5 px-4">Paper Title</th>
+                                    <th className="py-3.5 px-4 w-40">Type</th>
+                                    <th className="py-3.5 px-4 w-28">Price</th>
+                                    <th className="py-3.5 px-5 text-right w-60">Action</th>
+                                  </tr>
+                                </thead>
+                                <tbody className="divide-y divide-[#ebe6db]">
+                                  {visiblePapers.map((p) => {
+                                    const kind = p.paperKind || classifyPaperKind(p.title);
+                                    const price = Number(p.price || 0);
+                                    const isPaid = price > 0;
+                                    const isUnlocked =
+                                      !isPaid || unlockedPapers.includes(String(p.id));
+                                    return (
+                                      <tr
+                                        key={p.id}
+                                        className="transition-colors hover:bg-[#fcf9f1]/70 align-middle"
                                       >
-                                        {p.year || "PYQ"}
-                                      </span>
-                                    </td>
-                                    <td className="py-4 px-4">
-                                      <div className="flex flex-wrap items-center gap-2">
-                                        <span className="text-[1rem] font-bold text-[#191a1c]">
-                                          {p.title}
-                                        </span>
-                                        {!isUnlocked && (
-                                          <span className="inline-flex items-center gap-1 rounded-md bg-[#ffebdc] px-2 py-0.5 text-[11px] font-bold text-[#973908]">
-                                            <Lock size={11} /> Locked
+                                        <td className="py-4 px-5 whitespace-nowrap">
+                                          <span
+                                            className="chip orange"
+                                            style={{ fontSize: "0.78rem", padding: "5px 10px" }}
+                                          >
+                                            {p.year || "PYQ"}
                                           </span>
-                                        )}
-                                      </div>
-                                      <div className="text-xs text-[#56595e] mt-0.5">
-                                        {activeCourseTitle} •{" "}
-                                        {isPaid ? "Paid Digital PDF" : "Free Digital PDF"}
-                                      </div>
-                                    </td>
-                                    <td className="py-4 px-4 whitespace-nowrap">
-                                      <span
-                                        className={`chip ${
-                                          kind === "Mock"
-                                            ? "lav"
-                                            : kind === "Reconstruction"
-                                            ? "mint"
-                                            : ""
-                                        }`}
-                                        style={{ fontSize: "0.75rem", padding: "5px 10px" }}
-                                      >
-                                        {kind}
-                                      </span>
-                                    </td>
-                                    <td className="py-4 px-4 whitespace-nowrap">
-                                      <span
-                                        className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-bold ${
-                                          isPaid
+                                        </td>
+                                        <td className="py-4 px-4">
+                                          <div className="flex flex-wrap items-center gap-2">
+                                            <span className="text-[1rem] font-bold text-[#191a1c]">
+                                              {p.title}
+                                            </span>
+                                            {!isUnlocked && (
+                                              <span className="inline-flex items-center gap-1 rounded-md bg-[#ffebdc] px-2 py-0.5 text-[11px] font-bold text-[#973908]">
+                                                <Lock size={11} /> Locked
+                                              </span>
+                                            )}
+                                          </div>
+                                          <div className="text-xs text-[#56595e] mt-0.5">
+                                            {activeCourseTitle} •{" "}
+                                            {isPaid ? "Paid Digital PDF" : "Free Digital PDF"}
+                                          </div>
+                                        </td>
+                                        <td className="py-4 px-4 whitespace-nowrap">
+                                          <span
+                                            className={`chip ${kind === "Mock"
+                                              ? "lav"
+                                              : kind === "Reconstruction"
+                                                ? "mint"
+                                                : ""
+                                              }`}
+                                            style={{ fontSize: "0.75rem", padding: "5px 10px" }}
+                                          >
+                                            {kind}
+                                          </span>
+                                        </td>
+                                        <td className="py-4 px-4 whitespace-nowrap">
+                                          <span
+                                            className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-bold ${isPaid
+                                              ? isUnlocked
+                                                ? "bg-[#e0f6e8] text-[#126040]"
+                                                : "bg-[#ffebdc] text-[#973908]"
+                                              : "bg-[#e0f6e8] text-[#126040]"
+                                              }`}
+                                          >
+                                            {isPaid ? (
+                                              isUnlocked ? (
+                                                <>
+                                                  <CheckCircle2 size={13} /> Unlocked
+                                                </>
+                                              ) : (
+                                                `₹${price.toLocaleString("en-IN")}`
+                                              )
+                                            ) : (
+                                              "Free"
+                                            )}
+                                          </span>
+                                        </td>
+                                        <td className="py-4 px-5 text-right whitespace-nowrap">
+                                          <div className="inline-flex items-center gap-2">
+                                            {!isUnlocked ? (
+                                              <button
+                                                type="button"
+                                                className="btn hot"
+                                                style={{
+                                                  minHeight: "36px",
+                                                  padding: "7px 14px",
+                                                  fontSize: "0.82rem",
+                                                }}
+                                                onClick={() => setSelectedPaperForPay(p)}
+                                              >
+                                                <Lock size={14} /> Unlock &amp; Pay →
+                                              </button>
+                                            ) : p.pdf ? (
+                                              <a
+                                                className="btn hot"
+                                                href={p.pdf}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                style={{
+                                                  minHeight: "36px",
+                                                  padding: "7px 14px",
+                                                  fontSize: "0.82rem",
+                                                }}
+                                              >
+                                                Open PDF →
+                                              </a>
+                                            ) : (
+                                              <span className="meta" style={{ fontSize: "0.8rem" }}>
+                                                PDF Unavailable
+                                              </span>
+                                            )}
+                                          </div>
+                                        </td>
+                                      </tr>
+                                    );
+                                  })}
+                                </tbody>
+                              </table>
+
+                              <div className="md:hidden divide-y divide-[#ebe6db]">
+                                {visiblePapers.map((p) => {
+                                  const kind = p.paperKind || classifyPaperKind(p.title);
+                                  const price = Number(p.price || 0);
+                                  const isPaid = price > 0;
+                                  const isUnlocked =
+                                    !isPaid || unlockedPapers.includes(String(p.id));
+                                  return (
+                                    <div key={p.id} className="p-4 flex flex-col gap-3">
+                                      <div className="flex items-center justify-between gap-2">
+                                        <div className="flex items-center gap-2">
+                                          <span
+                                            className="chip orange"
+                                            style={{ fontSize: "0.75rem", padding: "4px 9px" }}
+                                          >
+                                            {p.year || "PYQ"}
+                                          </span>
+                                          <span
+                                            className={`chip ${kind === "Mock"
+                                              ? "lav"
+                                              : kind === "Reconstruction"
+                                                ? "mint"
+                                                : ""
+                                              }`}
+                                            style={{ fontSize: "0.72rem", padding: "4px 9px" }}
+                                          >
+                                            {kind}
+                                          </span>
+                                        </div>
+                                        <span
+                                          className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-bold ${isPaid
                                             ? isUnlocked
                                               ? "bg-[#e0f6e8] text-[#126040]"
                                               : "bg-[#ffebdc] text-[#973908]"
                                             : "bg-[#e0f6e8] text-[#126040]"
-                                        }`}
-                                      >
-                                        {isPaid ? (
-                                          isUnlocked ? (
-                                            <>
-                                              <CheckCircle2 size={13} /> Unlocked
-                                            </>
-                                          ) : (
-                                            `₹${price.toLocaleString("en-IN")}`
-                                          )
-                                        ) : (
-                                          "Free"
-                                        )}
-                                      </span>
-                                    </td>
-                                    <td className="py-4 px-5 text-right whitespace-nowrap">
-                                      <div className="inline-flex items-center gap-2">
+                                            }`}
+                                        >
+                                          {isPaid
+                                            ? isUnlocked
+                                              ? "Unlocked"
+                                              : `₹${price.toLocaleString("en-IN")}`
+                                            : "Free"}
+                                        </span>
+                                      </div>
+                                      <div>
+                                        <div className="text-base font-bold text-[#191a1c]">
+                                          {p.title}
+                                        </div>
+                                        <div className="text-xs text-[#56595e] mt-0.5">
+                                          {activeCourseTitle} •{" "}
+                                          {isPaid ? "Paid Digital PDF" : "Free Digital PDF"}
+                                        </div>
+                                      </div>
+                                      <div className="flex items-center gap-2">
                                         {!isUnlocked ? (
                                           <button
                                             type="button"
-                                            className="btn hot"
-                                            style={{
-                                              minHeight: "36px",
-                                              padding: "7px 14px",
-                                              fontSize: "0.82rem",
-                                            }}
+                                            className="btn hot flex-1"
+                                            style={{ minHeight: "36px", padding: "7px 14px", fontSize: "0.82rem" }}
                                             onClick={() => setSelectedPaperForPay(p)}
                                           >
                                             <Lock size={14} /> Unlock &amp; Pay →
                                           </button>
                                         ) : p.pdf ? (
                                           <a
-                                            className="btn hot"
+                                            className="btn hot flex-1"
                                             href={p.pdf}
                                             target="_blank"
                                             rel="noopener noreferrer"
-                                            style={{
-                                              minHeight: "36px",
-                                              padding: "7px 14px",
-                                              fontSize: "0.82rem",
-                                            }}
+                                            style={{ minHeight: "36px", padding: "7px 14px", fontSize: "0.82rem" }}
                                           >
                                             Open PDF →
                                           </a>
                                         ) : (
-                                          <span className="meta" style={{ fontSize: "0.8rem" }}>
-                                            PDF Unavailable
-                                          </span>
+                                          <span className="meta text-xs">PDF Unavailable</span>
                                         )}
                                       </div>
-                                    </td>
-                                  </tr>
-                                );
-                              })}
-                            </tbody>
-                          </table>
-
-                          <div className="md:hidden divide-y divide-[#ebe6db]">
-                            {visiblePapers.map((p) => {
-                              const kind = p.paperKind || classifyPaperKind(p.title);
-                              const price = Number(p.price || 0);
-                              const isPaid = price > 0;
-                              const isUnlocked =
-                                !isPaid || unlockedPapers.includes(String(p.id));
-                              return (
-                                <div key={p.id} className="p-4 flex flex-col gap-3">
-                                  <div className="flex items-center justify-between gap-2">
-                                    <div className="flex items-center gap-2">
-                                      <span
-                                        className="chip orange"
-                                        style={{ fontSize: "0.75rem", padding: "4px 9px" }}
-                                      >
-                                        {p.year || "PYQ"}
-                                      </span>
-                                      <span
-                                        className={`chip ${
-                                          kind === "Mock"
-                                            ? "lav"
-                                            : kind === "Reconstruction"
-                                            ? "mint"
-                                            : ""
-                                        }`}
-                                        style={{ fontSize: "0.72rem", padding: "4px 9px" }}
-                                      >
-                                        {kind}
-                                      </span>
                                     </div>
-                                    <span
-                                      className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-bold ${
-                                        isPaid
-                                          ? isUnlocked
-                                            ? "bg-[#e0f6e8] text-[#126040]"
-                                            : "bg-[#ffebdc] text-[#973908]"
-                                          : "bg-[#e0f6e8] text-[#126040]"
-                                      }`}
-                                    >
-                                      {isPaid
-                                        ? isUnlocked
-                                          ? "Unlocked"
-                                          : `₹${price.toLocaleString("en-IN")}`
-                                        : "Free"}
-                                    </span>
-                                  </div>
-                                  <div>
-                                    <div className="text-base font-bold text-[#191a1c]">
-                                      {p.title}
-                                    </div>
-                                    <div className="text-xs text-[#56595e] mt-0.5">
-                                      {activeCourseTitle} •{" "}
-                                      {isPaid ? "Paid Digital PDF" : "Free Digital PDF"}
-                                    </div>
-                                  </div>
-                                  <div className="flex items-center gap-2">
-                                    {!isUnlocked ? (
-                                      <button
-                                        type="button"
-                                        className="btn hot flex-1"
-                                        style={{ minHeight: "36px", padding: "7px 14px", fontSize: "0.82rem" }}
-                                        onClick={() => setSelectedPaperForPay(p)}
-                                      >
-                                        <Lock size={14} /> Unlock &amp; Pay →
-                                      </button>
-                                    ) : p.pdf ? (
-                                      <a
-                                        className="btn hot flex-1"
-                                        href={p.pdf}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        style={{ minHeight: "36px", padding: "7px 14px", fontSize: "0.82rem" }}
-                                      >
-                                        Open PDF →
-                                      </a>
-                                    ) : (
-                                      <span className="meta text-xs">PDF Unavailable</span>
-                                    )}
-                                  </div>
-                                </div>
-                              );
-                            })}
-                          </div>
-                        </div>
-                      ) : (
+                                  );
+                                })}
+                              </div>
+                            </div>
+                        ) : (
                         <div className="box" style={{ marginTop: "18px" }}>
                           <p style={{ margin: 0 }}>
-                            No free digital past papers uploaded for{" "}
-                            <b>{activeCourseTitle}</b> yet.{" "}
-                            {shopEdition && (
-                              <>
-                                Printed edition ({shopEdition.years}) is
-                                available for <b>{shopEdition.price}</b> in the{" "}
-                                <button
-                                  type="button"
-                                  className="textlink"
-                                  onClick={openShop}
-                                >
-                                  Exam Paper Shop
-                                </button>
-                                .
-                              </>
-                            )}
+                            No digital past papers uploaded for{" "}
+                            <b>{activeCourseTitle}</b> yet.
                           </p>
                         </div>
                       )}
-                    </>
-                  );
-                })()}
+                      </>
+                    );
+                  })()}
 
               </section>
             </>
@@ -2576,14 +2457,12 @@ export default function PahalTestApp() {
                     {miss < 0
                       ? "You got all three right. Put your ideas on paper with the drawing brief."
                       : `Practise ${m.qs[
-                          miss
-                        ].skill.toLowerCase()} next. ${
-                          miss === 0
-                            ? `Try the short lesson “${m.lesson.title}”.`
-                            : `Start with the explanation for question ${
-                                miss + 1
-                              }.`
-                        }`}
+                        miss
+                      ].skill.toLowerCase()} next. ${miss === 0
+                        ? `Try the short lesson “${m.lesson.title}”.`
+                        : `Start with the explanation for question ${miss + 1
+                        }.`
+                      }`}
                   </p>
                   <div className="actions">
                     {miss === 0 ? (
@@ -2723,9 +2602,8 @@ export default function PahalTestApp() {
                             <button
                               key={k}
                               type="button"
-                              className={`match${
-                                examIdx === i ? " chosen" : ""
-                              }`}
+                              className={`match${examIdx === i ? " chosen" : ""
+                                }`}
                               onClick={() => startTest(i)}
                             >
                               <span
@@ -2752,9 +2630,8 @@ export default function PahalTestApp() {
                           <button
                             key={`${h.exam}-${n}`}
                             type="button"
-                            className={`match${
-                              examIdx === h.exam ? " chosen" : ""
-                            }`}
+                            className={`match${examIdx === h.exam ? " chosen" : ""
+                              }`}
                             onClick={() => openReview(n)}
                           >
                             <span
@@ -2820,9 +2697,8 @@ export default function PahalTestApp() {
                             <button
                               key={s}
                               type="button"
-                              className={`match${
-                                examIdx === i ? " chosen" : ""
-                              }`}
+                              className={`match${examIdx === i ? " chosen" : ""
+                                }`}
                               onClick={() => openHub(i, 2, y)}
                             >
                               <span
@@ -2849,9 +2725,8 @@ export default function PahalTestApp() {
                           <button
                             key={i}
                             type="button"
-                            className={`match${
-                              examIdx === i ? " chosen" : ""
-                            }`}
+                            className={`match${examIdx === i ? " chosen" : ""
+                              }`}
                             onClick={() => openLesson(i)}
                           >
                             <span
@@ -2879,9 +2754,8 @@ export default function PahalTestApp() {
                             <button
                               key={k}
                               type="button"
-                              className={`match${
-                                examIdx === i ? " chosen" : ""
-                              }`}
+                              className={`match${examIdx === i ? " chosen" : ""
+                                }`}
                               onClick={() => openBrief(i)}
                             >
                               <span
@@ -3068,9 +2942,8 @@ export default function PahalTestApp() {
                       <button
                         key={`${h.act}-${idx}`}
                         type="button"
-                        className={`match${
-                          examIdx === h.exam ? " chosen" : ""
-                        }`}
+                        className={`match${examIdx === h.exam ? " chosen" : ""
+                          }`}
                         onClick={() => {
                           closeModal();
                           handleAction(h.act);
