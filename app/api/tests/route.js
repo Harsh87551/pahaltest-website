@@ -1,13 +1,13 @@
 import { NextResponse } from "next/server";
 import { getPool } from "../../lib/db";
 import { TESTS_DATA } from "../../data/lmsData";
-import { isDraftOrFiller, standardizeProgrammeTitle } from "../../lib/catalogueFilters";
 
 export async function GET() {
   try {
     const pool = getPool();
     const [courseTestRows] = await pool.query(
-      `SELECT ct.id, ct.course_id, ct.course_name, ct.test_name, ct.duration_minutes, ct.total_questions
+      `SELECT ct.id, ct.course_id, ct.course_name, ct.batch_name, ct.test_name,
+              ct.duration_minutes, ct.total_questions, ct.total_marks, ct.is_paid, ct.price
        FROM lms_course_tests ct
        LEFT JOIN course c ON ct.course_id = c.ID
        LEFT JOIN batches b ON ct.batch_id = b.ID
@@ -19,25 +19,22 @@ export async function GET() {
        ORDER BY ct.id DESC`
     );
 
-    const tests = (courseTestRows || [])
-      .filter((r) => !isDraftOrFiller(r.test_name, r.course_name))
-      .map((r) => {
-        const courseLabel = standardizeProgrammeTitle(r.course_name || "Course Test");
-        return {
-          id: `ct-${r.id}`,
-          title: standardizeProgrammeTitle(r.test_name),
-          course: courseLabel,
-          courseName: courseLabel,
-          testsCount: 1,
-          questionsCount: r.total_questions || 30,
-          duration: `${r.duration_minutes || 60} mins`,
-          difficulty: "Exam Level",
-          fee: "Included in Test Series",
-          accessPeriod: "6 months access",
-          feedbackDetails: "Instant score + detailed solution key",
-          description: `Course test series for ${courseLabel}.`,
-        };
-      });
+    const tests = (courseTestRows || []).map((r) => ({
+      id: `ct-${r.id}`,
+      rawId: Number(r.id),
+      title: r.test_name,
+      course: r.course_name || "Course Test",
+      courseName: r.course_name || "",
+      batchName: r.batch_name || "",
+      testsCount: 1,
+      questionsCount: r.total_questions || 30,
+      totalMarks: Number(r.total_marks || 0),
+      duration: `${r.duration_minutes || 60} mins`,
+      difficulty: "Exam Level",
+      isPaid: Boolean(r.is_paid) || Number(r.price || 0) > 0,
+      price: Number(r.price || 0),
+      description: `Course test series for ${r.course_name || "enrolled students"}.`,
+    }));
 
     return NextResponse.json({ tests, source: "mysql" });
   } catch (err) {

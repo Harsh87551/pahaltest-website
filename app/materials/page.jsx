@@ -1,12 +1,42 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
+import { Lock, CheckCircle2 } from "lucide-react";
 import SiteShell, { LmsIcon, useLMS } from "../components/SiteShell";
+import MaterialPaymentModal from "../components/MaterialPaymentModal";
 
 function MaterialsPageContent() {
   const { materials } = useLMS();
   const [search, setSearch] = useState("");
+  const [selectedMaterialForPay, setSelectedMaterialForPay] = useState(null);
+  const [unlockedMaterials, setUnlockedMaterials] = useState([]);
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem("pahal_unlocked_materials");
+      if (raw) {
+        const arr = JSON.parse(raw);
+        if (Array.isArray(arr)) setUnlockedMaterials(arr.map(String));
+      }
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  const handleMaterialUnlocked = (materialId) => {
+    const idStr = String(materialId);
+    setUnlockedMaterials((prev) => {
+      if (prev.includes(idStr)) return prev;
+      const next = [...prev, idStr];
+      try {
+        localStorage.setItem("pahal_unlocked_materials", JSON.stringify(next));
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  };
 
   const q = search.trim().toLowerCase();
   const filtered = materials.filter((m) => {
@@ -59,6 +89,9 @@ function MaterialsPageContent() {
                 : tint === "lav"
                 ? "bg-[#edeaff] text-[#443583]"
                 : "bg-[#e0f6e8] text-[#126040]";
+            const price = Number(m.price || 0);
+            const isPaid = price > 0;
+            const isUnlocked = !isPaid || unlockedMaterials.includes(String(m.id));
 
             return (
               <article
@@ -71,7 +104,11 @@ function MaterialsPageContent() {
                       <span
                         className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] ${iconBg}`}
                       >
-                        <LmsIcon name={m.icon} className="h-4 w-4" />
+                        {!isUnlocked ? (
+                          <Lock className="h-4 w-4" />
+                        ) : (
+                          <LmsIcon name={m.icon} className="h-4 w-4" />
+                        )}
                       </span>
                       <span
                         className={`chip ${tint} truncate`}
@@ -80,9 +117,15 @@ function MaterialsPageContent() {
                         {m.type}
                       </span>
                     </div>
-                    <span className="shrink-0 rounded-md bg-[#f3f3ee] px-2.5 py-1 text-[11px] font-semibold text-[#56595e]">
-                      {m.meta}
-                    </span>
+                    {!isUnlocked ? (
+                      <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-[#ffebdc] px-2.5 py-1 text-[11px] font-bold text-[#973908]">
+                        <Lock size={11} /> Locked
+                      </span>
+                    ) : (
+                      <span className="shrink-0 rounded-md bg-[#f3f3ee] px-2.5 py-1 text-[11px] font-semibold text-[#56595e]">
+                        {m.meta}
+                      </span>
+                    )}
                   </div>
 
                   <h3 className="text-[1.14rem] font-bold text-[#191a1c] leading-snug mb-2 break-words line-clamp-2">
@@ -102,17 +145,42 @@ function MaterialsPageContent() {
 
                 <div className="flex w-full min-w-0 items-center justify-between gap-3 pt-3 border-t border-dashed border-[#d8d6d0]">
                   <span
-                    className={`inline-flex items-center rounded-lg px-2.5 py-1 text-xs font-bold ${
-                      Number(m.price) > 0
-                        ? "bg-[#ffebdc] text-[#973908]"
+                    className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-bold ${
+                      isPaid
+                        ? isUnlocked
+                          ? "bg-[#e0f6e8] text-[#126040]"
+                          : "bg-[#ffebdc] text-[#973908]"
                         : "bg-[#e0f6e8] text-[#126040]"
                     }`}
                   >
-                    {Number(m.price) > 0
-                      ? `₹${Number(m.price).toLocaleString("en-IN")}`
-                      : "Free"}
+                    {isPaid ? (
+                      isUnlocked ? (
+                        <>
+                          <CheckCircle2 size={13} /> Unlocked
+                        </>
+                      ) : (
+                        `₹${price.toLocaleString("en-IN")}`
+                      )
+                    ) : (
+                      "Free"
+                    )}
                   </span>
-                  {m.fileUrl ? (
+                  {!isUnlocked ? (
+                    <button
+                      type="button"
+                      onClick={() => setSelectedMaterialForPay(m)}
+                      className="btn hot"
+                      style={{
+                        minHeight: "36px",
+                        padding: "7px 14px",
+                        fontSize: "0.82rem",
+                        whiteSpace: "nowrap",
+                        flexShrink: 0,
+                      }}
+                    >
+                      <Lock size={14} /> Unlock &amp; Pay →
+                    </button>
+                  ) : m.fileUrl ? (
                     <a
                       href={m.fileUrl}
                       target="_blank"
@@ -144,6 +212,14 @@ function MaterialsPageContent() {
           </p>
         )}
       </section>
+
+      {selectedMaterialForPay && (
+        <MaterialPaymentModal
+          material={selectedMaterialForPay}
+          onUnlocked={handleMaterialUnlocked}
+          onClose={() => setSelectedMaterialForPay(null)}
+        />
+      )}
     </>
   );
 }
