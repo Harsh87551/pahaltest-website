@@ -101,8 +101,16 @@ function MaterialsPageContent() {
                 </div>
 
                 <div className="flex w-full min-w-0 items-center justify-between gap-3 pt-3 border-t border-dashed border-[#d8d6d0]">
-                  <span className="text-[11px] font-medium text-[#56595e]">
-                    {m.fileUrl ? "Opens in new tab" : "Unavailable"}
+                  <span
+                    className={`inline-flex items-center rounded-lg px-2.5 py-1 text-xs font-bold ${
+                      Number(m.price) > 0
+                        ? "bg-[#ffebdc] text-[#973908]"
+                        : "bg-[#e0f6e8] text-[#126040]"
+                    }`}
+                  >
+                    {Number(m.price) > 0
+                      ? `₹${Number(m.price).toLocaleString("en-IN")}`
+                      : "Free"}
                   </span>
                   {m.fileUrl ? (
                     <a

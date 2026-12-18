@@ -765,8 +765,16 @@ export default function PahalTestApp() {
         </div>
 
         <div className="flex w-full min-w-0 items-center justify-between gap-3 pt-3 border-t border-dashed border-[#d8d6d0]">
-          <span className="text-[11px] font-medium text-[#56595e]">
-            {m.fileUrl ? "Opens in new tab" : "Unavailable"}
+          <span
+            className={`inline-flex items-center rounded-lg px-2.5 py-1 text-xs font-bold ${
+              Number(m.price) > 0
+                ? "bg-[#ffebdc] text-[#973908]"
+                : "bg-[#e0f6e8] text-[#126040]"
+            }`}
+          >
+            {Number(m.price) > 0
+              ? `₹${Number(m.price).toLocaleString("en-IN")}`
+              : "Free"}
           </span>
           {m.fileUrl ? (
             <a
@@ -1120,87 +1128,9 @@ export default function PahalTestApp() {
 
             {!isMobile && examSectionNode}
 
-            <section className="choose">
-              <div className="wrap">
-                <h2>
-                  {firstHistory
-                    ? "Keep practising"
-                    : "How do you want to practise?"}
-                </h2>
-                <div className="cards">
-                  {firstHistory ? (
-                    <article className="card">
-                      <span className="chip mint">Latest score</span>
-                      <h3>
-                        {exams[firstHistory.exam]} · {firstHistory.score}/3
-                      </h3>
-                      <p>
-                        Revisit your answers and see which skill to practise
-                        next.
-                      </p>
-                      <button
-                        type="button"
-                        className="btn"
-                        onClick={() => openReview(0)}
-                      >
-                        Review answers
-                      </button>
-                    </article>
-                  ) : (
-                    <article className="card">
-                      <span className="chip orange">Test series</span>
-                      <h3>Try a timed test</h3>
-                      <p>
-                        Answer three questions and get a score with
-                        explanations. No sign-up needed.
-                      </p>
-                      <button
-                        type="button"
-                        className="btn"
-                        onClick={() => handleAction("free")}
-                      >
-                        Take a free test
-                      </button>
-                    </article>
-                  )}
-
-                  <article className="card">
-                    <span className="chip lav">Study material</span>
-                    <h3>Learn one skill</h3>
-                    <p>
-                      Read a short lesson and put the idea to work in a sketch
-                      or design exercise.
-                    </p>
-                    <button
-                      type="button"
-                      className="btn"
-                      onClick={() => handleAction("section:1")}
-                    >
-                      Find a lesson
-                    </button>
-                  </article>
-
-                  <article className="card">
-                    <span className="chip mint">Drawing practice</span>
-                    <h3>Sketch on paper</h3>
-                    <p>
-                      Pick a drawing brief and check your sketch against three
-                      specific questions.
-                    </p>
-                    <button
-                      type="button"
-                      className="btn"
-                      onClick={() => handleAction("pickdraw")}
-                    >
-                      Choose a brief
-                    </button>
-                  </article>
-                </div>
-              </div>
-            </section>
-
             {/* Dynamic Test Series Section (Live from DB) */}
-            <section className="wrap section">
+            <section className="choose" style={{ borderTop: "1px solid var(--line)" }}>
+              <div className="wrap">
               <div className="spread" style={{ marginBottom: "18px", gap: "16px" }}>
                 <div>
                   <span className="chip orange" style={{ marginBottom: "10px" }}>
@@ -1234,11 +1164,11 @@ export default function PahalTestApp() {
                   No active test series matched your search.
                 </p>
               )}
+              </div>
             </section>
 
             {/* Dynamic Study Material Section (Live from DB) */}
-            <section className="choose" style={{ borderTop: "1px solid var(--line)" }}>
-              <div className="wrap">
+            <section className="wrap section">
                 <div className="spread" style={{ marginBottom: "18px", gap: "16px" }}>
                   <div>
                     <span className="chip lav" style={{ marginBottom: "10px" }}>
@@ -1274,7 +1204,6 @@ export default function PahalTestApp() {
                     No study material matched your search.
                   </p>
                 )}
-              </div>
             </section>
           </>
         )}

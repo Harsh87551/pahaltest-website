@@ -7,7 +7,7 @@ export async function GET() {
     const pool = getPool();
     const [rows] = await pool.query(
       `SELECT m.id, m.title, m.course_id, m.batch_id, m.batch_name, m.category,
-              m.file_url, m.file_type, m.description, m.created_at,
+              m.file_url, m.file_type, m.description, m.price, m.created_at,
               b.batchname AS joined_batch_name,
               c.coursename AS joined_course_name
        FROM lms_materials m
@@ -41,6 +41,7 @@ export async function GET() {
         meta: r.file_type ? `${r.file_type.toUpperCase()} Resource` : "Digital Resource",
         description: r.description || "Curated study material and practice resource.",
         fileUrl: r.file_url || "",
+        price: Number(r.price || 0),
         topics: [batchName, cat, "Exam Practice"],
       };
     });
