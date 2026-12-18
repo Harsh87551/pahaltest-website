@@ -1,5 +1,10 @@
 import { NextResponse } from "next/server";
 import { getPool } from "../../lib/db";
+import {
+  classifyPaperKind,
+  isDraftOrFiller,
+  standardizeProgrammeTitle,
+} from "../../lib/catalogueFilters";
 
 export async function GET() {
   try {
@@ -12,13 +17,19 @@ export async function GET() {
        ORDER BY year DESC, id DESC`
     );
 
-    const pastPapers = (rows || []).map((r) => ({
-      id: String(r.id),
-      title: r.title || "Past Paper",
-      pdf: r.pdf || "",
-      year: r.year ? Number(r.year) : null,
-      course: r.course || "",
-    }));
+    const pastPapers = (rows || [])
+      .filter((r) => !isDraftOrFiller(r.title, r.course))
+      .map((r) => {
+        const title = standardizeProgrammeTitle(r.title || "Past Paper");
+        return {
+          id: String(r.id),
+          title,
+          pdf: r.pdf || "",
+          year: r.year ? Number(r.year) : null,
+          course: standardizeProgrammeTitle(r.course || ""),
+          paperKind: classifyPaperKind(title),
+        };
+      });
 
     return NextResponse.json({ pastPapers, source: "mysql" });
   } catch (err) {

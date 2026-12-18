@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getPool } from "../../lib/db";
 import { TESTS_DATA } from "../../data/lmsData";
+import { isDraftOrFiller, standardizeProgrammeTitle } from "../../lib/catalogueFilters";
 
 export async function GET() {
   try {
@@ -18,17 +19,25 @@ export async function GET() {
        ORDER BY ct.id DESC`
     );
 
-    const tests = (courseTestRows || []).map((r) => ({
-      id: `ct-${r.id}`,
-      title: r.test_name,
-      course: r.course_name || "Course Test",
-      courseName: r.course_name || "",
-      testsCount: 1,
-      questionsCount: r.total_questions || 30,
-      duration: `${r.duration_minutes || 60} mins`,
-      difficulty: "Exam Level",
-      description: `Course test series for ${r.course_name || "enrolled students"}.`,
-    }));
+    const tests = (courseTestRows || [])
+      .filter((r) => !isDraftOrFiller(r.test_name, r.course_name))
+      .map((r) => {
+        const courseLabel = standardizeProgrammeTitle(r.course_name || "Course Test");
+        return {
+          id: `ct-${r.id}`,
+          title: standardizeProgrammeTitle(r.test_name),
+          course: courseLabel,
+          courseName: courseLabel,
+          testsCount: 1,
+          questionsCount: r.total_questions || 30,
+          duration: `${r.duration_minutes || 60} mins`,
+          difficulty: "Exam Level",
+          fee: "Included in Test Series",
+          accessPeriod: "6 months access",
+          feedbackDetails: "Instant score + detailed solution key",
+          description: `Course test series for ${courseLabel}.`,
+        };
+      });
 
     return NextResponse.json({ tests, source: "mysql" });
   } catch (err) {

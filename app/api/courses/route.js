@@ -1,6 +1,11 @@
 import { NextResponse } from "next/server";
 import { getPool } from "../../lib/db";
 import { BATCHES_DATA, COURSES_DATA } from "../../data/lmsData";
+import {
+  deduplicateByKey,
+  isDraftOrFiller,
+  standardizeProgrammeTitle,
+} from "../../lib/catalogueFilters";
 
 const ICONS = ["atom", "heart-pulse", "landmark", "briefcase", "graduation-cap", "book-open-check"];
 
@@ -22,34 +27,38 @@ export async function GET() {
     }
 
     const courseNameById = new Map();
-    const courses = courseRows.map((row, idx) => {
-      const title = row.coursename || `Course ${row.ID}`;
-      courseNameById.set(String(row.ID), title);
-      const cleanDesc = (row.description || row.tagline || "Structured exam preparation program.")
-        .replace(/\r?\n+/g, " ")
-        .trim();
-      const shortDesc = cleanDesc.length > 155 ? cleanDesc.slice(0, 152) + "..." : cleanDesc;
-      const matchingBatches = batchRows.filter((b) => String(b.course) === String(row.ID));
+    const mappedCourses = courseRows
+      .filter((row) => !isDraftOrFiller(row.coursename, row.tagline, row.description))
+      .map((row, idx) => {
+        const title = standardizeProgrammeTitle(row.coursename || `Course ${row.ID}`);
+        courseNameById.set(String(row.ID), title);
+        const cleanDesc = (row.description || row.tagline || "Structured exam preparation program.")
+          .replace(/\r?\n+/g, " ")
+          .trim();
+        const shortDesc = cleanDesc.length > 155 ? cleanDesc.slice(0, 152) + "..." : cleanDesc;
+        const matchingBatches = batchRows.filter((b) => String(b.course) === String(row.ID));
 
-      return {
-        id: String(row.ID),
-        category: row.category || row.tagline || "Academic Wing",
-        courseCategoryId: row.course_categoryid ? String(row.course_categoryid) : "",
-        stage: row.category || row.tagline || "Course Wing",
-        title,
-        subtitle: row.fees ? `Course Fee: ₹${Number(row.fees).toLocaleString("en-IN")}` : "Structured Track",
-        description: shortDesc,
-        batchesCount: matchingBatches.length,
-        duration: "6–12 Months",
-        students: "1,200+",
-        icon: ICONS[idx % ICONS.length],
-        highlights: [
-          "Live + Recorded Concept Lectures",
-          "Curated Study Material & Practice Sheets",
-          "All-India CBT Mock Test Series",
-        ],
-      };
-    });
+        return {
+          id: String(row.ID),
+          category: row.category || row.tagline || "Design",
+          courseCategoryId: row.course_categoryid ? String(row.course_categoryid) : "",
+          stage: row.category || row.tagline || "Course Wing",
+          title,
+          subtitle: row.fees ? `Course Fee: ₹${Number(row.fees).toLocaleString("en-IN")}` : "Structured Track",
+          description: shortDesc,
+          batchesCount: matchingBatches.length,
+          duration: "6–12 Months",
+          students: "1,200+",
+          icon: ICONS[idx % ICONS.length],
+          highlights: [
+            "Live + Recorded Concept Lectures",
+            "Curated Study Material & Practice Sheets",
+            "All-India CBT Mock Test Series",
+          ],
+        };
+      });
+
+    const courses = deduplicateByKey(mappedCourses, (c) => c.title.toLowerCase());
 
     const today = new Date().toISOString().slice(0, 10);
     const batches = batchRows.map((b) => {
@@ -70,12 +79,17 @@ export async function GET() {
       };
     });
 
-    const categories = (categoryRows || []).map((cat) => ({
-      id: String(cat.id),
-      name: cat.category_name,
-      icon: cat.icon || "",
-      sortorder: cat.sortorder ?? 50,
-    }));
+    const categories = deduplicateByKey(
+      (categoryRows || [])
+        .filter((cat) => !isDraftOrFiller(cat.category_name))
+        .map((cat) => ({
+          id: String(cat.id),
+          name: standardizeProgrammeTitle(cat.category_name),
+          icon: cat.icon || "",
+          sortorder: cat.sortorder ?? 50,
+        })),
+      (cat) => cat.name.toLowerCase()
+    );
 
     return NextResponse.json({ categories, courses, batches, source: "mysql" });
   } catch (err) {

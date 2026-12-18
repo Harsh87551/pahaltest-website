@@ -1,0 +1,540 @@
+// Structured exam choices, degree banners, interactive first-action briefs,
+// and Exam Paper Shop catalogue from the 11-page Pahal Test 2027 specification.
+
+export const WHATSAPP_NUMBER = "918800226864";
+export const WHATSAPP_DISPLAY = "880022-6864";
+
+export function buildWhatsAppUrl(message) {
+  return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
+}
+
+// Seven grouped exam choices (Page 1)
+export const EXAM_CHOICES = [
+  {
+    key: "nid",
+    name: "NID DAT",
+    subtitle: "B.Des / M.Des",
+    logo: "/svgs/nid.svg",
+    artIdx: 0,
+    hasDegrees: true,
+    degreePrompt: {
+      badge: "NID DAT",
+      headlineStart: "What would you",
+      headlineEm: "change first?",
+      copy: "Start with an everyday object. Choose a programme to see your first design brief.",
+      note: "Open the selected NID programme. Keep the degree visible when students switch between mocks, study material and past papers.",
+      degrees: [
+        { key: "bdes", label: "B.Des", fullTitle: "NID DAT / B.Des", courseMatch: "NID B.Des" },
+        { key: "mdes", label: "M.Des", fullTitle: "NID DAT / M.Des", courseMatch: "NID M.Des" },
+      ],
+    },
+  },
+  {
+    key: "nift",
+    name: "NIFT",
+    subtitle: "Fashion",
+    logo: "/svgs/nift.svg",
+    artIdx: 1,
+    hasDegrees: true,
+    degreePrompt: {
+      badge: "NIFT",
+      headlineStart: "Where could",
+      headlineEm: "fashion take you?",
+      copy: "Choose a path in fashion design, design research or fashion management.",
+      note: "Use one NIFT entry. Each degree opens its own practice page. Keep general NIFT resources in a separate shared section.",
+      degrees: [
+        { key: "bdes", label: "B.Des", fullTitle: "NIFT / B.Des", courseMatch: "NIFT B.Des" },
+        { key: "mdes", label: "M.Des", fullTitle: "NIFT / M.Des", courseMatch: "NIFT M.Des" },
+        { key: "mfm", label: "MFM", fullTitle: "NIFT / MFM", courseMatch: "NIFT MFM" },
+      ],
+    },
+  },
+  {
+    key: "nata",
+    name: "NATA",
+    subtitle: "Architecture",
+    logo: "/svgs/nata.svg",
+    artIdx: 4,
+    hasDegrees: false,
+    defaultDegree: "default",
+  },
+  {
+    key: "uceed",
+    name: "UCEED",
+    subtitle: "Design",
+    logo: "/svgs/uceed.svg",
+    artIdx: 2,
+    hasDegrees: false,
+    defaultDegree: "default",
+  },
+  {
+    key: "ceed",
+    name: "CEED",
+    subtitle: "Postgraduate",
+    logo: "/svgs/ceed.svg",
+    artIdx: 3,
+    hasDegrees: false,
+    defaultDegree: "default",
+  },
+  {
+    key: "bfa",
+    name: "BFA",
+    subtitle: "Fine arts",
+    logo: "/svgs/bfa.svg",
+    artIdx: 6,
+    hasDegrees: false,
+    defaultDegree: "default",
+  },
+  {
+    key: "jee",
+    name: "JEE Paper 2",
+    subtitle: "B.Arch",
+    logo: "/svgs/jee.svg",
+    artIdx: 5,
+    hasDegrees: false,
+    defaultDegree: "barch",
+  },
+];
+
+// Course & degree banners (Pages 4–9)
+export const COURSE_BANNERS = {
+  "nid/bdes": {
+    examKey: "nid",
+    degreeKey: "bdes",
+    artIdx: 0,
+    logo: "/svgs/nid.svg",
+    badge: "NID DAT / B.Des",
+    courseMatch: "NID B.Des",
+    headlineStart: "Can a school bag",
+    headlineEm: "become a seat?",
+    copy: "Sketch a bag that turns into a seat at a bus stop. Show the change in three frames.",
+    ctaLabel: "Try the sketch brief",
+    ctaAction: "practice",
+    activityType: "checklist",
+    activityTitle: "Three-frame sequence brief",
+    activityPrompt:
+      "Draw three sequential frames showing a student arriving at a bus stop, transforming the school bag, and sitting safely.",
+    checks: [
+      "Sequence: Are all three transformation steps clear from frame 1 to frame 3?",
+      "The seat: Is the load-bearing structure stable enough to sit on?",
+      "The bag: Does it still carry books comfortably without hurting the back?",
+    ],
+    sampleSolution:
+      "Sample approach: Frame 1 shows a rigid-frame backpack worn on the shoulders; Frame 2 flips down a hinged aluminium/canvas flap with locking struts; Frame 3 shows the student seated while books remain protected in an inner sleeve.",
+    shopEditionId: "nid-bdes",
+  },
+  "nid/mdes": {
+    examKey: "nid",
+    degreeKey: "mdes",
+    artIdx: 0,
+    logo: "/svgs/nid.svg",
+    badge: "NID DAT / M.Des",
+    courseMatch: "NID M.Des",
+    headlineStart: "How would you",
+    headlineEm: "improve the grip?",
+    copy: "Redesign a kettle handle for someone with limited grip strength. Show two options.",
+    ctaLabel: "Try the design brief",
+    ctaAction: "practice",
+    activityType: "alternatives",
+    activityTitle: "Two alternatives & reasoned choice",
+    activityPrompt:
+      "Sketch two distinct kettle handle concepts for someone with limited grip strength, choose one, and state the ergonomic reason.",
+    fields: [
+      "Option A (e.g., Forearm-supported wrap handle)",
+      "Option B (e.g., Dual-loop balanced pour handle)",
+      "Chosen design & reason for choice",
+    ],
+    sampleSolution:
+      "Sample approach: Option A shifts the centre of gravity closer to the wrist using an angled D-loop; Option B adds a secondary thumb rest and textured silicone sleeve. Choose Option A if wrist torque is the primary constraint, explaining how the shorter lever arm reduces strain.",
+    shopEditionId: "nid-mdes",
+  },
+  "nift/bdes": {
+    examKey: "nift",
+    degreeKey: "bdes",
+    artIdx: 1,
+    logo: "/svgs/nift.svg",
+    badge: "NIFT / B.Des",
+    courseMatch: "NIFT B.Des",
+    headlineStart: "Make paper",
+    headlineEm: "move like fabric.",
+    copy: "How would you turn folds into a festive outfit? Practise creative thinking with a timed mock.",
+    ctaLabel: "View B.Des mocks",
+    ctaAction: "tests",
+    activityType: "checklist",
+    activityTitle: "Separate practice exercise · Paper-folding silhouette",
+    activityPrompt:
+      "Note: This paper-folding exercise is a separate studio practice prompt (not a live test question). Use accordion pleats and radial folds to drape a festive silhouette.",
+    checks: [
+      "Does the fold direction follow the movement of the body?",
+      "Are the pleat intervals crisp and structurally self-supporting?",
+      "Does the festive colour palette contrast cleanly against the base form?",
+    ],
+    sampleSolution:
+      "Sample approach: Score radial pleats at 1.5 cm intervals from the waist yoke so the paper fans naturally like silk organza, anchored with a contrasting waistband.",
+    shopEditionId: "nift-bdes",
+  },
+  "nift/mdes": {
+    examKey: "nift",
+    degreeKey: "mdes",
+    artIdx: 1,
+    logo: "/svgs/nift.svg",
+    badge: "NIFT / M.Des",
+    courseMatch: "NIFT M.Des",
+    headlineStart: "One motif.",
+    headlineEm: "Three materials.",
+    copy: "Adapt a lotus print for cotton, silk and jute. Which details would you keep on each?",
+    ctaLabel: "Try the textile brief",
+    ctaAction: "practice",
+    activityType: "alternatives",
+    activityTitle: "Material comparison exercise",
+    activityPrompt:
+      "Plan three adaptations of a single lotus motif across Cotton, Silk, and Jute, then explain one material choice.",
+    fields: [
+      "Cotton (fine block-print linework & breathable spacing)",
+      "Silk (flowing tonal gradients & delicate petal veining)",
+      "Jute (bold simplified geometry & high-contrast silhouette)",
+    ],
+    sampleSolution:
+      "Sample approach: Keep fine stem and petal veins on combed cotton and mulberry silk, but simplify the lotus to a bold 2-colour geometric stencil on coarse jute weave so ink does not bleed into the slubs.",
+    shopEditionId: "nift-mdes",
+  },
+  "nift/mfm": {
+    examKey: "nift",
+    degreeKey: "mfm",
+    artIdx: 1,
+    logo: "/svgs/nift.svg",
+    badge: "NIFT / MFM",
+    courseMatch: "NIFT MFM",
+    headlineStart: "Which jacket",
+    headlineEm: "earns more?",
+    copy: "Compare the sales and costs of two jackets before deciding which one to restock.",
+    ctaLabel: "Try a retail case",
+    ctaAction: "practice",
+    activityType: "retail-case",
+    activityTitle: "Which jacket should you stock?",
+    activityPrompt:
+      "A shop can stock one style. Which will earn more gross profit at the expected sales volumes? Assume no returns or discounts.",
+    retailTable: [
+      { style: "A", unitCost: "₹1,200", price: "₹2,000", unitsSold: 30, margin: "₹800", total: "₹24,000" },
+      { style: "B", unitCost: "₹1,500", price: "₹2,500", unitsSold: 25, margin: "₹1,000", total: "₹25,000" },
+    ],
+    correctStyle: "B",
+    revealSummary: [
+      "A earns ₹800 × 30 = ₹24,000.",
+      "B earns ₹1,000 × 25 = ₹25,000.",
+      "Jacket B earns ₹1,000 more.",
+    ],
+    shopEditionId: "nift-mfm",
+  },
+  "uceed/default": {
+    examKey: "uceed",
+    degreeKey: "default",
+    artIdx: 2,
+    logo: "/svgs/uceed.svg",
+    badge: "UCEED",
+    courseMatch: "UCEED",
+    headlineStart: "Can you turn it",
+    headlineEm: "in your mind?",
+    copy: "Picture the blocks from another angle. Then test your spatial reasoning against the clock.",
+    ctaLabel: "View UCEED mocks",
+    ctaAction: "tests",
+    activityType: "checklist",
+    activityTitle: "Spatial rotation & Part B check",
+    activityPrompt:
+      "Visualise an L-shaped 3D block rotated 90° clockwise around the vertical axis, then verify hidden faces.",
+    checks: [
+      "Track one corner vertex across the 90° rotation before counting faces.",
+      "Check which faces become occluded from the new viewpoint.",
+      "Verify mirror symmetry vs true rotation (avoid accidental reflection).",
+    ],
+    sampleSolution:
+      "Sample approach: Fix the base-front-left vertex as your anchor; after a 90° clockwise top-down turn, it moves to back-left while vertical heights stay invariant.",
+    shopEditionId: "uceed",
+  },
+  "ceed/default": {
+    examKey: "ceed",
+    degreeKey: "default",
+    artIdx: 3,
+    logo: "/svgs/ceed.svg",
+    badge: "CEED",
+    courseMatch: "CEED",
+    headlineStart: "One lamp.",
+    headlineEm: "Two students.",
+    copy: "Design a shared desk lamp so each student can adjust their light independently.",
+    ctaLabel: "Try the design brief",
+    ctaAction: "practice",
+    activityType: "checklist",
+    activityTitle: "Shared desk lamp design brief",
+    activityPrompt:
+      "Explore two layout alternatives for a dual-user study lamp, then annotate your final sketch with light-cone control and glare shields.",
+    checks: [
+      "Can each student aim or dim their beam without spilling glare onto the other?",
+      "Are both switches reachable without reaching across the partner's workspace?",
+      "Does the base stay balanced when both arms extend in opposite directions?",
+    ],
+    sampleSolution:
+      "Sample approach: Use a weighted central clamp column with two independent articulated arms, each fitted with a deep asymmetric cowl and rotary dimmer on its lower stem.",
+    shopEditionId: "ceed",
+  },
+  "nata/default": {
+    examKey: "nata",
+    degreeKey: "default",
+    artIdx: 4,
+    logo: "/svgs/nata.svg",
+    badge: "NATA",
+    courseMatch: "NATA",
+    headlineStart: "Where will the",
+    headlineEm: "shadow fall?",
+    copy: "Sketch a courtyard in two-point perspective. Add the shadows cast by the afternoon sun.",
+    ctaLabel: "Try the courtyard sketch",
+    ctaAction: "practice",
+    activityType: "checklist",
+    activityTitle: "Courtyard two-point perspective",
+    activityPrompt:
+      "Draw an L-shaped courtyard with a pergola and tree in two-point perspective, then project afternoon shadows from a single sun angle.",
+    checks: [
+      "Do all horizontal wall edges converge cleanly to your two horizon vanishing points?",
+      "Are all ground shadows cast parallel to the same sun-ray direction?",
+      "Does human scale (steps, doorway, seating) make the courtyard proportions clear?",
+    ],
+    sampleSolution:
+      "Sample approach: Place the horizon at eye level (1.6 m), set sun elevation at 35° from the upper-left, and project roof-corner shadow rays onto the courtyard paving.",
+    shopEditionId: "nata",
+  },
+  "jee/barch": {
+    examKey: "jee",
+    degreeKey: "barch",
+    artIdx: 5,
+    logo: "/svgs/jee.svg",
+    badge: "JEE Main Paper 2A / B.Arch",
+    courseMatch: "JEE Paper 2",
+    headlineStart: "What would you",
+    headlineEm: "see from above?",
+    copy: "Turn a stack of cubes into a plan and a front view. Check both against the same model.",
+    ctaLabel: "Try a drawing exercise",
+    ctaAction: "practice",
+    activityType: "plan-elevation",
+    activityTitle: "Plan & front elevation from a cube stack",
+    activityPrompt:
+      "Model: A 3 × 2 base grid. Back row heights (left to right): 3, 2, 1 cubes. Front row heights (left to right): 2, 1, 1 cubes. Sketch the Plan (Top view) and Front Elevation.",
+    planGrid: [
+      [3, 2, 1],
+      [2, 1, 1],
+    ],
+    frontColumns: [3, 2, 1],
+    sampleSolution:
+      "Worked answer: The Plan shows a 3 × 2 grid of 6 equal squares (with thicker edge lines where heights step down). The Front Elevation shows 3 columns of heights 3 units (left), 2 units (middle), and 1 unit (right), because the taller back row sits directly behind the shorter front row.",
+    shopEditionId: "jee",
+  },
+  "bfa/default": {
+    examKey: "bfa",
+    degreeKey: "default",
+    artIdx: 6,
+    logo: "/svgs/bfa.svg",
+    badge: "BFA / Fine arts",
+    courseMatch: "BFA",
+    headlineStart: "How much can",
+    headlineEm: "three tones say?",
+    copy: "Draw a plaster cast with just light, midtone and shadow. Keep the planes of the face clear.",
+    ctaLabel: "Try a tonal study",
+    ctaAction: "practice",
+    activityType: "checklist",
+    activityTitle: "Three-tone plaster cast study",
+    activityPrompt:
+      "Block in a plaster bust using only bare paper (light), one flat midtone, and one deep shadow mass—no blended gradients.",
+    checks: [
+      "Can you separate the lit planes from the shadow family with one clear core-shadow edge?",
+      "Are the brow ridge, nose bridge, and cheekbone planes distinct?",
+      "Does the cast shadow anchor the bust to the table surface?",
+    ],
+    sampleSolution:
+      "Sample approach: Squint to group all shadow areas (eye socket, under-nose, neck) into a single flat dark shape first, leaving highlights as untouched paper.",
+    shopEditionId: "bfa",
+  },
+};
+
+export function getCourseBanner(examKey, degreeKey) {
+  const direct = COURSE_BANNERS[`${examKey}/${degreeKey}`];
+  if (direct) return direct;
+  const fallback = Object.values(COURSE_BANNERS).find((b) => b.examKey === examKey);
+  return fallback || COURSE_BANNERS["nid/bdes"];
+}
+
+// Exam Paper Shop (Pages 10–11)
+export const DESIGN_FASHION_EDITIONS = [
+  {
+    id: "nid-bdes",
+    examKey: "nid",
+    degreeKey: "bdes",
+    logo: "/svgs/nid.svg",
+    name: "NID B.Des",
+    years: "2015–2026",
+    price: "₹999",
+    delivery: "Ask for a delivery quote for NID",
+    ctaLabel: "Order",
+  },
+  {
+    id: "nid-mdes",
+    examKey: "nid",
+    degreeKey: "mdes",
+    logo: "/svgs/nid.svg",
+    name: "NID M.Des",
+    years: "2020–2026",
+    price: "₹799",
+    delivery: "Ask for a delivery quote for NID",
+    ctaLabel: "Order",
+  },
+  {
+    id: "nift-bdes",
+    examKey: "nift",
+    degreeKey: "bdes",
+    logo: "/svgs/nift.svg",
+    name: "NIFT B.Des",
+    years: "2024–2026",
+    price: "₹499",
+    delivery: "Courier extra at actual cost",
+    ctaLabel: "Order",
+  },
+  {
+    id: "nift-mdes",
+    examKey: "nift",
+    degreeKey: "mdes",
+    logo: "/svgs/nift.svg",
+    name: "NIFT M.Des",
+    years: "2024–2026",
+    price: "₹499",
+    delivery: "Courier extra at actual cost",
+    ctaLabel: "Order",
+  },
+  {
+    id: "nift-mfm",
+    examKey: "nift",
+    degreeKey: "mfm",
+    logo: "/svgs/nift.svg",
+    name: "NIFT MFM",
+    years: "2024–2026",
+    price: "₹499",
+    delivery: "Courier extra at actual cost",
+    ctaLabel: "Order",
+  },
+  {
+    id: "nift-bftech",
+    examKey: "nift",
+    degreeKey: "bftech",
+    logo: "/svgs/nift.svg",
+    name: "NIFT B.F.Tech",
+    years: "2024–2026",
+    price: "₹499",
+    delivery: "Courier extra at actual cost",
+    ctaLabel: "Order",
+  },
+  {
+    id: "nift-mftech",
+    examKey: "nift",
+    degreeKey: "mftech",
+    logo: "/svgs/nift.svg",
+    name: "NIFT M.F.Tech",
+    years: "2024–2026",
+    price: "₹499",
+    delivery: "Courier extra at actual cost",
+    ctaLabel: "Order",
+  },
+];
+
+export const NIFT_BUNDLES = [
+  {
+    id: "nift-bundle-cat-gat",
+    logo: "/svgs/nift.svg",
+    name: "NIFT B.Des CAT + GAT",
+    details: "2013–2015 and 2022–2026 • 10 full-length mocks",
+    price: "₹1,999",
+    ctaLabel: "Enquire",
+  },
+  {
+    id: "nift-bundle-phd",
+    logo: "/svgs/nift.svg",
+    name: "NIFT Ph.D. / Five-year offer",
+    details: "2021–2024 verified • Ask which fifth year is included",
+    price: "₹999",
+    ctaLabel: "Check years",
+  },
+];
+
+export const DESIGN_ARCH_FINE_ARTS_EDITIONS = [
+  {
+    id: "uceed",
+    examKey: "uceed",
+    degreeKey: "default",
+    logo: "/svgs/uceed.svg",
+    name: "UCEED",
+    years: "2015–2026",
+    description: "12 years of question papers with answer keys.",
+    price: "₹1,799",
+    delivery: "₹400 courier · ₹2,199 delivered",
+    ctaLabel: "Order",
+    highlight: false,
+  },
+  {
+    id: "ceed",
+    examKey: "ceed",
+    degreeKey: "default",
+    logo: "/svgs/ceed.svg",
+    name: "CEED",
+    years: "2010–2026",
+    description: "18 papers including both 2016 regional papers. Answer keys cover 2020–2026.",
+    price: "₹1,799",
+    delivery: "₹400 courier · ₹2,199 delivered",
+    ctaLabel: "Order",
+    highlight: false,
+  },
+  {
+    id: "nata",
+    examKey: "nata",
+    degreeKey: "default",
+    logo: "/svgs/nata.svg",
+    name: "NATA",
+    years: "2019–2022, 2024–2025",
+    description:
+      "Excludes 2023. Drawing sets only for 2024. Includes drawing, practice questions and solutions for 2025.",
+    price: "₹1,499",
+    delivery: "Confirm delivery cost",
+    ctaLabel: "Order",
+    highlight: false,
+  },
+  {
+    id: "jee",
+    examKey: "jee",
+    degreeKey: "barch",
+    logo: "/svgs/jee.svg",
+    name: "JEE Paper 2",
+    years: "2011–2017, 2020–2025",
+    description: "Includes 2011–12 AIEEE. No 2018 paper. The 2019 file repeats 2017.",
+    price: "₹1,999",
+    delivery: "Confirm delivery cost",
+    ctaLabel: "Order",
+    highlight: false,
+  },
+  {
+    id: "bfa",
+    examKey: "bfa",
+    degreeKey: "default",
+    logo: "/svgs/bfa.svg",
+    name: "BFA study kit",
+    years: "10 years of papers",
+    description:
+      "2026 study kit with 10 mock tests and guided projects. Confirm exact years and colleges before purchase.",
+    price: "₹999",
+    delivery: "₹350 shipping · ₹1,349 total",
+    ctaLabel: "View BFA kit",
+    highlight: true,
+  },
+];
+
+export const ALL_SHOP_EDITIONS = [
+  ...DESIGN_FASHION_EDITIONS,
+  ...DESIGN_ARCH_FINE_ARTS_EDITIONS,
+];
+
+export function getShopEditionById(id) {
+  return ALL_SHOP_EDITIONS.find((e) => e.id === id) || null;
+}

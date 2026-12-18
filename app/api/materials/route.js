@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getPool } from "../../lib/db";
 import { MATERIALS_DATA } from "../../data/lmsData";
+import { isDraftOrFiller, standardizeProgrammeTitle } from "../../lib/catalogueFilters";
 
 export async function GET() {
   try {
@@ -19,32 +20,34 @@ export async function GET() {
        LIMIT 50`
     );
 
-    const materials = (rows || []).map((r) => {
-      const cat = r.category || "PDF Notes";
-      let icon = "file-text";
-      if (cat.toLowerCase().includes("video")) icon = "video";
-      else if (cat.toLowerCase().includes("download") || cat.toLowerCase().includes("dpp")) icon = "download";
-      else if (cat.toLowerCase().includes("subject") || cat.toLowerCase().includes("book")) icon = "book-open";
+    const materials = (rows || [])
+      .filter((r) => !isDraftOrFiller(r.title, r.description, r.batch_name))
+      .map((r) => {
+        const cat = r.category || "PDF Notes";
+        let icon = "file-text";
+        if (cat.toLowerCase().includes("video")) icon = "video";
+        else if (cat.toLowerCase().includes("download") || cat.toLowerCase().includes("dpp")) icon = "download";
+        else if (cat.toLowerCase().includes("subject") || cat.toLowerCase().includes("book")) icon = "book-open";
 
-      const batchName = r.batch_name || r.joined_batch_name || "All Batches";
-      const courseName = r.joined_course_name || "";
+        const batchName = r.batch_name || r.joined_batch_name || "All Batches";
+        const courseName = standardizeProgrammeTitle(r.joined_course_name || "");
 
-      return {
-        id: String(r.id),
-        type: cat,
-        icon,
-        title: r.title || "Study Resource",
-        subject: batchName,
-        batchId: r.batch_id ? String(r.batch_id) : "",
-        batchName,
-        courseName,
-        meta: r.file_type ? `${r.file_type.toUpperCase()} Resource` : "Digital Resource",
-        description: r.description || "Curated study material and practice resource.",
-        fileUrl: r.file_url || "",
-        price: Number(r.price || 0),
-        topics: [batchName, cat, "Exam Practice"],
-      };
-    });
+        return {
+          id: String(r.id),
+          type: cat,
+          icon,
+          title: standardizeProgrammeTitle(r.title || "Study Resource"),
+          subject: batchName,
+          batchId: r.batch_id ? String(r.batch_id) : "",
+          batchName,
+          courseName,
+          meta: r.file_type ? `${r.file_type.toUpperCase()} Resource` : "Digital Resource",
+          description: r.description || "Curated study material and practice resource.",
+          fileUrl: r.file_url || "",
+          price: Number(r.price || 0),
+          topics: [batchName, cat, "Exam Practice"],
+        };
+      });
 
     return NextResponse.json({ materials, source: "mysql" });
   } catch (err) {

@@ -21,6 +21,18 @@ import {
   MATERIALS_DATA,
   TESTS_DATA,
 } from "../data/lmsData";
+import {
+  EXAM_CHOICES,
+  buildWhatsAppUrl,
+  getCourseBanner,
+  getShopEditionById,
+} from "../data/examCatalogueData";
+import {
+  classifyPaperKind,
+  isDraftOrFiller,
+} from "../lib/catalogueFilters";
+// import CoursePracticeCard from "./CoursePracticeCard";
+import ExamPaperShop from "./ExamPaperShop";
 import RegistrationFormModal from "./RegistrationFormModal";
 
 const STORAGE_KEY = "pahal-concept-2027-demo";
@@ -74,8 +86,12 @@ export default function PahalTestApp() {
   const [db, setDb] = useState(DEFAULT_DB);
   const [saved, setSaved] = useState(true);
   const [examIdx, setExamIdx] = useState(null);
+  const [selectedExamKey, setSelectedExamKey] = useState(null);
+  const [selectedDegreeKey, setSelectedDegreeKey] = useState("default");
   const [tab, setTab] = useState(0);
   const [page, setPage] = useState("home");
+  const [catalogueLoading, setCatalogueLoading] = useState(true);
+  const [expandedTestId, setExpandedTestId] = useState(null);
   const [reviewIdx, setReviewIdx] = useState(0);
   const [yearFilter, setYearFilter] = useState(0);
   const [daily, setDaily] = useState(0);
@@ -147,32 +163,76 @@ export default function PahalTestApp() {
       setSaved(false);
     }
 
+    // Restore shareable course/shop route from URL query params
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const viewParam = params.get("view");
+      const examParam = params.get("exam");
+      const degreeParam = params.get("degree") || "default";
+      const tabParam = Number(params.get("tab") || 0);
+      if (viewParam === "shop") {
+        setPage("shop");
+      } else if (examParam) {
+        const choice = EXAM_CHOICES.find((e) => e.key === examParam);
+        if (choice) {
+          setSelectedExamKey(choice.key);
+          setSelectedDegreeKey(degreeParam);
+          setExamIdx(choice.artIdx);
+          if (choice.hasDegrees && !params.get("degree")) {
+            setPage("select-degree");
+          } else {
+            setTab(Number.isFinite(tabParam) ? tabParam : 0);
+            setPage("hub");
+          }
+        }
+      }
+    } catch {
+      // ignore URL parsing errors
+    }
+
     fetch("/api/courses")
       .then((r) => r.json())
       .then((d) => {
         if (Array.isArray(d.categories)) setLiveCategories(d.categories);
-        if (Array.isArray(d.courses)) setLiveCourses(d.courses);
+        if (Array.isArray(d.courses)) {
+          setLiveCourses(
+            d.courses.filter((c) => !isDraftOrFiller(c.title, c.description))
+          );
+        }
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => setCatalogueLoading(false));
 
     fetch("/api/materials")
       .then((r) => r.json())
       .then((d) => {
-        if (Array.isArray(d.materials)) setLiveMaterials(d.materials);
+        if (Array.isArray(d.materials)) {
+          setLiveMaterials(
+            d.materials.filter((m) => !isDraftOrFiller(m.title, m.description))
+          );
+        }
       })
       .catch(() => {});
 
     fetch("/api/tests")
       .then((r) => r.json())
       .then((d) => {
-        if (Array.isArray(d.tests)) setLiveTests(d.tests);
+        if (Array.isArray(d.tests)) {
+          setLiveTests(
+            d.tests.filter((t) => !isDraftOrFiller(t.title, t.course))
+          );
+        }
       })
       .catch(() => {});
 
     fetch("/api/past-papers")
       .then((r) => r.json())
       .then((d) => {
-        if (Array.isArray(d.pastPapers)) setLivePastPapers(d.pastPapers);
+        if (Array.isArray(d.pastPapers)) {
+          setLivePastPapers(
+            d.pastPapers.filter((p) => !isDraftOrFiller(p.title, p.course))
+          );
+        }
       })
       .catch(() => {});
 
@@ -382,23 +442,46 @@ export default function PahalTestApp() {
   const matchesCourseItem = (courseTitle, ...fields) => {
     if (!courseTitle) return true;
     const hay = fields.filter(Boolean).join(" ").toLowerCase();
-    const tokens = courseTitle.toLowerCase().trim().split(/[\s(/-]+/).filter(Boolean);
+    const normalizedHay = hay.replace(/\./g, "");
+    const tokens = courseTitle
+      .toLowerCase()
+      .trim()
+      .split(/[\s(/-]+/)
+      .filter(Boolean)
+      .map((tok) => tok.replace(/\./g, ""));
     const primary = tokens[0];
     if (!primary) return true;
     const escaped = primary.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    if (!new RegExp(`\\b${escaped}\\b`, "i").test(hay)) return false;
+    if (!new RegExp(`\\b${escaped}\\b`, "i").test(normalizedHay)) return false;
 
-    const sub = tokens[1];
+    const sub = tokens.find((t) =>
+      ["bdes", "mdes", "mfm", "bftech", "mftech", "barch"].includes(t)
+    );
     if (sub) {
-      const normalizedHay = hay.replace(/\./g, "");
       const hasBdes = /\bbdes\b/i.test(normalizedHay);
       const hasMdes = /\bmdes\b/i.test(normalizedHay);
       const hasMfm = /\bmfm\b/i.test(normalizedHay);
-      if (sub === "bdes" && (hasMdes || hasMfm) && !hasBdes) return false;
-      if (sub === "mdes" && (hasBdes || hasMfm) && !hasMdes) return false;
-      if (sub === "mfm" && (hasBdes || hasMdes) && !hasMfm) return false;
+      const hasBftech = /\bbftech\b/i.test(normalizedHay);
+      const hasMftech = /\bmftech\b/i.test(normalizedHay);
+      const hasAnyDegree = hasBdes || hasMdes || hasMfm || hasBftech || hasMftech;
+      if (sub === "bdes" && hasAnyDegree && !hasBdes) return false;
+      if (sub === "mdes" && hasAnyDegree && !hasMdes) return false;
+      if (sub === "mfm" && hasAnyDegree && !hasMfm) return false;
+      if (sub === "bftech" && hasAnyDegree && !hasBftech) return false;
+      if (sub === "mftech" && hasAnyDegree && !hasMftech) return false;
     }
     return true;
+  };
+
+  const syncUrl = (nextQuery) => {
+    if (typeof window === "undefined") return;
+    try {
+      const url = new URL(window.location.href);
+      url.search = nextQuery ? `?${nextQuery}` : "";
+      window.history.replaceState({}, "", url.toString());
+    } catch {
+      // ignore history errors
+    }
   };
 
   const setSelectedExam = (i, extra = {}) => {
@@ -406,13 +489,79 @@ export default function PahalTestApp() {
     persistDb({ ...db, last: i, ...extra });
   };
 
+  const openShop = () => {
+    if (running) pauseTest();
+    syncUrl("view=shop");
+    navigateTo("shop");
+  };
+
+  const openCourseRoute = (examKey, degreeKey = "default", t = 0) => {
+    if (running) pauseTest();
+    const banner = getCourseBanner(examKey, degreeKey);
+    const matchingCourse =
+      liveCourses.find((c) =>
+        matchesCourseItem(banner.courseMatch, c.title)
+      ) || {
+        id: `${examKey}-${degreeKey}`,
+        title: banner.courseMatch,
+        category: banner.badge,
+      };
+    setSelectedExamKey(examKey);
+    setSelectedDegreeKey(degreeKey);
+    setSelectedCourseObj(matchingCourse);
+    setSelectedExam(banner.artIdx);
+    setTab(t);
+    setYearFilter(0);
+    const q = new URLSearchParams({
+      exam: examKey,
+      degree: degreeKey,
+      tab: String(t),
+    }).toString();
+    syncUrl(q);
+    navigateTo("hub");
+  };
+
+  const openExamChoice = (choice, targetTab = 0) => {
+    if (!choice) return;
+    if (choice.hasDegrees) {
+      if (running) pauseTest();
+      setSelectedExamKey(choice.key);
+      setSelectedExam(choice.artIdx);
+      syncUrl(`exam=${choice.key}`);
+      navigateTo("select-degree");
+      return;
+    }
+    openCourseRoute(choice.key, choice.defaultDegree || "default", targetTab);
+  };
+
   const openHub = (i, t = 0, yr = 0, courseObj = null) => {
     if (running) pauseTest();
     const resolvedIdx = courseObj ? getCourseArtIdx(courseObj.title, i) : i;
+    const examMap = ["nid", "nift", "uceed", "ceed", "nata", "jee", "bfa"];
+    const resolvedExamKey = examMap[resolvedIdx] || "nid";
+    const titleNorm = (courseObj?.title || "").toLowerCase().replace(/\./g, "");
+    let resolvedDegree =
+      resolvedExamKey === "jee" ? "barch" : "default";
+    if (resolvedExamKey === "nid") {
+      resolvedDegree = /\bmdes\b/.test(titleNorm) ? "mdes" : "bdes";
+    } else if (resolvedExamKey === "nift") {
+      if (/\bmdes\b/.test(titleNorm)) resolvedDegree = "mdes";
+      else if (/\bmfm\b/.test(titleNorm)) resolvedDegree = "mfm";
+      else resolvedDegree = "bdes";
+    }
+    setSelectedExamKey(resolvedExamKey);
+    setSelectedDegreeKey(resolvedDegree);
     setSelectedCourseObj(courseObj);
     setSelectedExam(resolvedIdx);
     setTab(t);
     setYearFilter(yr);
+    syncUrl(
+      new URLSearchParams({
+        exam: resolvedExamKey,
+        degree: resolvedDegree,
+        tab: String(t),
+      }).toString()
+    );
     navigateTo("hub");
   };
 
@@ -481,7 +630,10 @@ export default function PahalTestApp() {
 
     if (op === "home") {
       if (running) pauseTest();
+      syncUrl("");
       navigateTo("home");
+    } else if (op === "shop") {
+      openShop();
     } else if (op === "prep" || op === "pause") {
       openPrep();
     } else if (op === "choose") {
@@ -629,90 +781,135 @@ export default function PahalTestApp() {
     return hits;
   };
 
-  const renderTestSeriesCard = (test) => (
-    <article
-      key={test.id}
-      className="box"
-      style={{
-        display: "flex",
-        flexDirection: "column",
-        justifyContent: "space-between",
-        gap: "14px",
-        padding: "20px 22px",
-      }}
-    >
-      <div>
+  const renderTestSeriesCard = (test) => {
+    const isExpanded = expandedTestId === test.id;
+    return (
+      <article
+        key={test.id}
+        className="box"
+        style={{
+          display: "flex",
+          flexDirection: "column",
+          justifyContent: "space-between",
+          gap: "12px",
+          padding: "20px 22px",
+        }}
+      >
+        <div>
+          <div
+            className="spread"
+            style={{ marginBottom: "10px", gap: "8px", flexWrap: "nowrap" }}
+          >
+            <span className="chip orange" style={{ fontSize: "0.75rem", padding: "5px 9px" }}>
+              {test.difficulty || "Exam Level"}
+            </span>
+            <span
+              className="meta"
+              style={{
+                fontSize: "0.78rem",
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+                whiteSpace: "nowrap",
+              }}
+            >
+              {test.course}
+            </span>
+          </div>
+          <h3 style={{ fontSize: "1.12rem", lineHeight: 1.28, marginBottom: "6px" }}>
+            {test.title}
+          </h3>
+          <p className="meta" style={{ fontSize: "0.82rem", margin: 0 }}>
+            {test.fee || "Included in Test Series"} • {test.accessPeriod || "6 months access"}
+          </p>
+          {isExpanded && (
+            <div
+              style={{
+                marginTop: "10px",
+                padding: "10px 12px",
+                background: "#fcf9f1",
+                borderRadius: "10px",
+                border: "1px solid var(--line)",
+                fontSize: "0.83rem",
+              }}
+            >
+              <div>
+                <b>Feedback:</b> {test.feedbackDetails || "Instant score + detailed solution key"}
+              </div>
+              {test.description && (
+                <div className="meta" style={{ marginTop: "4px", fontSize: "0.82rem" }}>
+                  {test.description}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+
         <div
           className="spread"
-          style={{ marginBottom: "10px", gap: "8px", flexWrap: "nowrap" }}
+          style={{
+            paddingTop: "12px",
+            borderTop: "1px dashed #d8d6d0",
+            gap: "8px 12px",
+            flexWrap: "wrap",
+          }}
         >
-          <span className="chip orange" style={{ fontSize: "0.75rem", padding: "5px 9px" }}>
-            {test.difficulty || "Exam Level"}
-          </span>
-          <span
+          <div
             className="meta"
             style={{
               fontSize: "0.78rem",
-              overflow: "hidden",
-              textOverflow: "ellipsis",
-              whiteSpace: "nowrap",
+              display: "flex",
+              gap: "6px",
+              flexWrap: "wrap",
+              alignItems: "center",
             }}
           >
-            {test.course}
-          </span>
-        </div>
-        <h3 style={{ fontSize: "1.12rem", lineHeight: 1.28 }}>{test.title}</h3>
-      </div>
+            <span>
+              <b style={{ color: "var(--ink)" }}>{test.testsCount}</b>{" "}
+              {test.testsCount === 1 ? "test" : "tests"}
+            </span>
+            <span>•</span>
+            <span>
+              <b style={{ color: "var(--ink)" }}>{test.questionsCount}</b>{" "}
+              questions
+            </span>
+            <span>•</span>
+            <span>
+              <b style={{ color: "var(--ink)" }}>{test.duration}</b>
+            </span>
+          </div>
 
-      <div
-        className="spread"
-        style={{
-          paddingTop: "12px",
-          borderTop: "1px dashed #d8d6d0",
-          gap: "8px 12px",
-          flexWrap: "wrap",
-        }}
-      >
-        <div
-          className="meta"
-          style={{
-            fontSize: "0.78rem",
-            display: "flex",
-            gap: "6px",
-            flexWrap: "wrap",
-            alignItems: "center",
-          }}
-        >
-          <span>
-            <b style={{ color: "var(--ink)" }}>{test.testsCount}</b> Tests
-          </span>
-          <span>•</span>
-          <span>
-            <b style={{ color: "var(--ink)" }}>{test.questionsCount}</b> Qs
-          </span>
-          <span>•</span>
-          <span>
-            <b style={{ color: "var(--ink)" }}>{test.duration}</b>
-          </span>
+          <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+            <button
+              type="button"
+              className="btn"
+              style={{
+                minHeight: "36px",
+                padding: "7px 11px",
+                fontSize: "0.8rem",
+              }}
+              onClick={() => setExpandedTestId(isExpanded ? null : test.id)}
+            >
+              {isExpanded ? "Hide details" : "View details"}
+            </button>
+            <button
+              type="button"
+              className="btn hot"
+              style={{
+                minHeight: "36px",
+                padding: "7px 13px",
+                fontSize: "0.82rem",
+                whiteSpace: "nowrap",
+                flexShrink: 0,
+              }}
+              onClick={() => setSelectedTestForEnroll(test)}
+            >
+              Enroll Now →
+            </button>
+          </div>
         </div>
-
-        <button
-          type="button"
-          className="btn hot"
-          style={{
-            minHeight: "36px",
-            padding: "7px 13px",
-            fontSize: "0.82rem",
-            whiteSpace: "nowrap",
-            flexShrink: 0,
-          }}
-          onClick={() => setSelectedTestForEnroll(test)}
-        >
-          Enroll Now →
-        </button>
-      </div>
-    </article>
-  );
+      </article>
+    );
+  };
 
   const renderMaterialCard = (m, idx) => {
     const tint = ["orange", "lav", "mint"][idx % 3];
@@ -813,104 +1010,42 @@ export default function PahalTestApp() {
 
   const examSectionNode = (
     <section className={isMobile ? "examsection" : "wrap examsection"}>
-      {liveCategories.length > 0 && selectedCategoryObj ? (
-        <>
-          <div className="spread" style={{ marginBottom: "18px", gap: "12px", flexWrap: "wrap" }}>
-            <div className="flex" style={{ gap: "12px", flexWrap: "wrap" }}>
-              <button
-                type="button"
-                className="btn"
-                style={{ minHeight: "38px", padding: "7px 14px", fontSize: "0.86rem" }}
-                onClick={() => setSelectedCategoryObj(null)}
-              >
-                ← All Exams
-              </button>
-              <h2 style={{ margin: 0 }}>{selectedCategoryObj.name} Courses</h2>
-            </div>
-            <span className="meta">Select a course to view test series, study material &amp; past papers</span>
-          </div>
-          <div className="tiles">
-            {getCoursesForCategory(selectedCategoryObj).map((c, i) => {
-              const artIdx = getCourseArtIdx(c.title, i);
-              return (
-                <button
-                  key={c.id || c.title}
-                  type="button"
-                  className="tile"
-                  onClick={() => openHub(artIdx, 0, 0, c)}
-                >
-                  {selectedCategoryObj.icon ? (
-                    <img
-                      src={selectedCategoryObj.icon}
-                      alt={c.title}
-                      className="art"
-                    />
-                  ) : (
-                    <span dangerouslySetInnerHTML={{ __html: examArtSvg(artIdx) }} />
-                  )}
-                  {c.title}
-                  <small>{c.category || type[artIdx]}</small>
-                </button>
-              );
-            })}
-          </div>
-        </>
-      ) : liveCategories.length > 0 ? (
-        <>
-          <h2>Choose your exam</h2>
-          <div className="tiles">
-            {liveCategories.map((cat, i) => {
-              const artIdx = getCourseArtIdx(cat.name, i);
-              const catCourses = getCoursesForCategory(cat);
-              return (
-                <button
-                  key={cat.id || cat.name}
-                  type="button"
-                  className="tile"
-                  onClick={() => {
-                    if (catCourses.length === 1) {
-                      openHub(artIdx, 0, 0, catCourses[0]);
-                    } else {
-                      setSelectedCategoryObj(cat);
-                    }
-                  }}
-                >
-                  {cat.icon ? (
-                    <img src={cat.icon} alt={cat.name} className="art" />
-                  ) : (
-                    <span dangerouslySetInnerHTML={{ __html: examArtSvg(artIdx) }} />
-                  )}
-                  {cat.name}
-                  <small>
-                    {catCourses.length}{" "}
-                    {catCourses.length === 1 ? "Course" : "Courses"}
-                  </small>
-                </button>
-              );
-            })}
-          </div>
-        </>
+      <h2>Choose your exam</h2>
+      {catalogueLoading ? (
+        <div className="tiles" aria-label="Loading design and architecture exams">
+          {[0, 1, 2, 3, 4, 5, 6].map((idx) => (
+            <div
+              key={idx}
+              className="tile skeleton-box"
+              style={{ minHeight: "136px", borderColor: "var(--line)" }}
+              aria-hidden="true"
+            />
+          ))}
+        </div>
       ) : (
-        <>
-          <h2>Choose your exam</h2>
-          <div className="tiles">
-            {liveCourses.map((c, i) => {
-              const artIdx = getCourseArtIdx(c.title, i);
-              return (
-                <button
-                  key={c.id || c.title}
-                  type="button"
-                  className="tile"
-                  onClick={() => openHub(artIdx, 0, 0, c)}
-                >
-                  <span dangerouslySetInnerHTML={{ __html: examArtSvg(artIdx) }} />
-                  {c.title}
-                  <small>{c.category || type[artIdx]}</small>
-                </button>
-              );
-            })}
-          </div>
-        </>
+        <div className="tiles">
+          {EXAM_CHOICES.map((choice) => (
+            <button
+              key={choice.key}
+              type="button"
+              className="tile"
+              onClick={() => openExamChoice(choice)}
+            >
+              <img
+                src={choice.logo}
+                alt={choice.name}
+                className="art"
+                style={{
+                  width: "72px",
+                  height: "52px",
+                  objectFit: "contain",
+                }}
+              />
+              {choice.name}
+              <small>{choice.subtitle}</small>
+            </button>
+          ))}
+        </div>
       )}
     </section>
   );
@@ -963,6 +1098,9 @@ export default function PahalTestApp() {
             </button>
             <button type="button" onClick={() => handleAction("section:2")}>
               Past papers
+            </button>
+            <button type="button" onClick={() => handleAction("shop")}>
+              Buy papers
             </button>
           </nav>
 
@@ -1046,9 +1184,9 @@ export default function PahalTestApp() {
                     <button
                       type="button"
                       className="btn"
-                      onClick={() => handleAction("pickpapers")}
+                      onClick={openShop}
                     >
-                      Browse past papers
+                      Buy exam papers →
                     </button>
                   </div>
                 </div>
@@ -1208,47 +1346,319 @@ export default function PahalTestApp() {
           </>
         )}
 
+        {page === "shop" && (
+          <ExamPaperShop
+            onBack={() => handleAction("home")}
+            onSelectCourse={(examKey, degreeKey) =>
+              openCourseRoute(examKey, degreeKey, 0)
+            }
+          />
+        )}
+
+        {page === "select-degree" && (() => {
+          const choice =
+            EXAM_CHOICES.find((e) => e.key === selectedExamKey) ||
+            EXAM_CHOICES[0];
+          const prompt = choice.degreePrompt;
+          if (!prompt) return null;
+
+          return (
+            <section className="wrap section">
+              <div
+                className="spread"
+                style={{ marginBottom: "18px", gap: "12px", flexWrap: "wrap" }}
+              >
+                <button
+                  type="button"
+                  className="btn"
+                  style={{ minHeight: "44px" }}
+                  onClick={() => handleAction("home")}
+                >
+                  ← All Exams
+                </button>
+                <span className="meta">
+                  Choose a degree so you reach the right course without scrolling
+                  past other programmes
+                </span>
+              </div>
+
+              <div className="course-banner">
+                <div>
+                  <div className="course-banner-head">
+                    <img
+                      src={choice.logo}
+                      alt={choice.name}
+                      className="course-banner-logo"
+                    />
+                    <span className="chip orange">{prompt.badge}</span>
+                  </div>
+                  <h1>
+                    {prompt.headlineStart}{" "}
+                    <em>{prompt.headlineEm}</em>
+                  </h1>
+                  <p
+                    style={{
+                      fontSize: "1.02rem",
+                      color: "var(--muted)",
+                      maxWidth: "520px",
+                      marginBottom: "18px",
+                    }}
+                  >
+                    {prompt.copy}
+                  </p>
+                  <div className="actions">
+                    {prompt.degrees.map((deg) => (
+                      <button
+                        key={deg.key}
+                        type="button"
+                        className="btn dark"
+                        style={{ minHeight: "44px" }}
+                        onClick={() => openCourseRoute(choice.key, deg.key, 0)}
+                      >
+                        {deg.label} →
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {!isMobile && (
+                  <div className="course-banner-art">
+                    <span
+                      dangerouslySetInnerHTML={{
+                        __html: examArtSvg(choice.artIdx),
+                      }}
+                    />
+                  </div>
+                )}
+              </div>
+
+              <p className="meta" style={{ marginTop: "14px" }}>
+                {prompt.note}
+              </p>
+            </section>
+          );
+        })()}
+
         {page === "hub" && isExamValid && (() => {
-          const activeCourseTitle = selectedCourseObj?.title || exams[examIdx];
-          const activeCourseSub = selectedCourseObj?.category || detail[examIdx];
-          const activeArtIdx = getCourseArtIdx(activeCourseTitle, examIdx);
-          const courseTests = liveTests.filter((t) =>
-            matchesCourseItem(activeCourseTitle, t.course, t.courseName, t.title)
+          const examKey =
+            selectedExamKey ||
+            ["nid", "nift", "uceed", "ceed", "nata", "jee", "bfa"][examIdx] ||
+            "nid";
+          const banner = getCourseBanner(examKey, selectedDegreeKey);
+          const shopEdition = getShopEditionById(banner.shopEditionId);
+          const activeCourseTitle =
+            selectedCourseObj?.title || banner.courseMatch || exams[examIdx];
+          const activeCourseSub =
+            banner.badge || selectedCourseObj?.category || detail[examIdx];
+          const activeArtIdx = banner.artIdx ?? getCourseArtIdx(activeCourseTitle, examIdx);
+
+          const courseTests = liveTests.filter(
+            (t) =>
+              !isDraftOrFiller(t.title, t.course) &&
+              matchesCourseItem(activeCourseTitle, t.course, t.courseName, t.title)
           );
-          const courseMaterials = liveMaterials.filter((m) =>
-            matchesCourseItem(
-              activeCourseTitle,
-              m.courseName,
-              m.batchName,
-              m.subject,
-              m.title
-            )
+          const courseMaterials = liveMaterials.filter(
+            (m) =>
+              !isDraftOrFiller(m.title, m.description) &&
+              matchesCourseItem(
+                activeCourseTitle,
+                m.courseName,
+                m.batchName,
+                m.subject,
+                m.title
+              )
           );
+          const generalNiftMaterials =
+            examKey === "nift"
+              ? liveMaterials.filter((m) => {
+                  if (isDraftOrFiller(m.title, m.description)) return false;
+                  const hay = `${m.courseName} ${m.batchName} ${m.subject} ${m.title}`
+                    .toLowerCase()
+                    .replace(/\./g, "");
+                  const isNift = /\bnift\b/.test(hay);
+                  const hasSpecificDegree = /\b(bdes|mdes|mfm|bftech|mftech)\b/.test(hay);
+                  return isNift && !hasSpecificDegree;
+                })
+              : [];
+
+          const copyShareableLink = () => {
+            if (typeof window === "undefined") return;
+            const url = window.location.href;
+            if (navigator.clipboard?.writeText) {
+              navigator.clipboard.writeText(url).then(
+                () => showNote("Shareable course link copied"),
+                () => showNote("Share link ready in address bar")
+              );
+            } else {
+              showNote("Share link ready in address bar");
+            }
+          };
 
           return (
             <>
               <div className="band">
                 <div className="wrap">
-                  <div className="spread">
-                    <div className="hubtitle">
+                  <div
+                    className="spread"
+                    style={{ marginBottom: "16px", gap: "12px", flexWrap: "wrap" }}
+                  >
+                    <div className="flex" style={{ gap: "10px", flexWrap: "wrap" }}>
+                      <button
+                        type="button"
+                        className="btn"
+                        style={{ minHeight: "44px" }}
+                        onClick={() => handleAction("home")}
+                      >
+                        ← All Exams
+                      </button>
+                      <span className="chip orange">{activeCourseSub}</span>
+                    </div>
+                    <div className="flex" style={{ gap: "10px", flexWrap: "wrap" }}>
+                      <button
+                        type="button"
+                        className="btn"
+                        style={{ minHeight: "44px" }}
+                        onClick={copyShareableLink}
+                      >
+                        Copy course link
+                      </button>
+                      <button
+                        type="button"
+                        className="btn"
+                        style={{ minHeight: "44px" }}
+                        onClick={() => handleAction("switch")}
+                      >
+                        Switch course <Icon name="down" size={15} />
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Tailored Course Banner (Pages 4–9) */}
+                  <div className="course-banner">
+                    <div>
+                      <div className="course-banner-head">
+                        <img
+                          src={banner.logo}
+                          alt={banner.badge}
+                          className="course-banner-logo"
+                        />
+                        <span style={{ fontWeight: 700, fontSize: "0.92rem" }}>
+                          {banner.badge}
+                        </span>
+                      </div>
+                      <h1>
+                        {banner.headlineStart}{" "}
+                        <em>{banner.headlineEm}</em>
+                      </h1>
+                      <p
+                        style={{
+                          fontSize: "1rem",
+                          color: "var(--muted)",
+                          maxWidth: "520px",
+                          marginBottom: "16px",
+                        }}
+                      >
+                        {banner.copy}
+                      </p>
+                      <div className="actions">
+                        <button
+                          type="button"
+                          className="btn dark"
+                          style={{ minHeight: "44px" }}
+                          onClick={() => {
+                            if (banner.ctaAction === "tests") {
+                              setTab(0);
+                              syncUrl(
+                                new URLSearchParams({
+                                  exam: examKey,
+                                  degree: selectedDegreeKey,
+                                  tab: "0",
+                                }).toString()
+                              );
+                              document
+                                .getElementById("contents")
+                                ?.scrollIntoView({ behavior: "smooth" });
+                            } else {
+                              setTab(0);
+                              document
+                                .getElementById("practice-first-action")
+                                ?.scrollIntoView({ behavior: "smooth" });
+                            }
+                          }}
+                        >
+                          {banner.ctaLabel} →
+                        </button>
+                        {/* <button
+                          type="button"
+                          className="btn"
+                          style={{ minHeight: "44px" }}
+                          onClick={() => startTest(activeArtIdx)}
+                        >
+                          {db.draft[activeArtIdx]
+                            ? "Resume 3-Q test"
+                            : "Take free 3-Q test"}
+                        </button> */}
+                      </div>
+                    </div>
+
+                    <div className="course-banner-art">
                       <span
                         dangerouslySetInnerHTML={{
                           __html: examArtSvg(activeArtIdx),
                         }}
                       />
+                    </div>
+                  </div>
+
+                  {/* Matching Printed Edition (Years, Price & Delivery Fee) */}
+                  {shopEdition && (
+                    <div
+                      className="box"
+                      style={{
+                        marginTop: "16px",
+                        padding: "14px 18px",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "space-between",
+                        gap: "12px",
+                        flexWrap: "wrap",
+                        background: "#fff",
+                      }}
+                    >
                       <div>
-                        <h1>{activeCourseTitle}</h1>
-                        <p>{activeCourseSub}</p>
+                        <span
+                          className="meta"
+                          style={{ fontSize: "0.78rem", display: "block" }}
+                        >
+                          PRINTED EDITION · PAID COLLECTION
+                        </span>
+                        <b>{shopEdition.name}</b> ({shopEdition.years}) •{" "}
+                        <b style={{ color: "#c84b14" }}>{shopEdition.price}</b>{" "}
+                        <span className="meta">· {shopEdition.delivery}</span>
+                      </div>
+                      <div className="flex" style={{ gap: "10px", flexWrap: "wrap" }}>
+                        <button
+                          type="button"
+                          className="btn"
+                          style={{ minHeight: "44px" }}
+                          onClick={openShop}
+                        >
+                          Full paper shop
+                        </button>
+                        <a
+                          href={buildWhatsAppUrl(
+                            `Hi Pahal Design, I want to order ${shopEdition.name} (${shopEdition.years}) at ${shopEdition.price} (${shopEdition.delivery}).`
+                          )}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="btn hot"
+                          style={{ minHeight: "44px" }}
+                        >
+                          {shopEdition.ctaLabel} on WhatsApp →
+                        </a>
                       </div>
                     </div>
-                    <button
-                      type="button"
-                      className="btn"
-                      onClick={() => handleAction("switch")}
-                    >
-                      Switch course <Icon name="down" size={15} />
-                    </button>
-                  </div>
+                  )}
 
                   <div className="tabs">
                     {sections.map((sec, n) => (
@@ -1260,6 +1670,13 @@ export default function PahalTestApp() {
                         onClick={() => {
                           setTab(n);
                           setYearFilter(0);
+                          syncUrl(
+                            new URLSearchParams({
+                              exam: examKey,
+                              degree: selectedDegreeKey,
+                              tab: String(n),
+                            }).toString()
+                          );
                         }}
                       >
                         <Icon name={symbols[n]} size={19} />
@@ -1283,6 +1700,13 @@ export default function PahalTestApp() {
               <section className="wrap section" id="contents">
                 {tab === 0 && (
                   <>
+                    {/* <div id="practice-first-action">
+                      <CoursePracticeCard
+                        banner={banner}
+                        onTakeMiniTest={() => startTest(activeArtIdx)}
+                      />
+                    </div> */}
+
                     <div className="spread" style={{ marginBottom: "18px", gap: "12px" }}>
                       <div>
                         <h2>{activeCourseTitle} Test Series</h2>
@@ -1301,9 +1725,11 @@ export default function PahalTestApp() {
                       </div>
                     ) : (
                       <div className="box" style={{ marginTop: "18px" }}>
-                        <p>
-                          No active test series available for{" "}
-                          <b>{activeCourseTitle}</b> yet.
+                        <p style={{ margin: 0 }}>
+                          No active full-length test series is currently listed
+                          for <b>{activeCourseTitle}</b>. Start with the{" "}
+                          <b>{banner.activityTitle}</b> or the{" "}
+                          <b>free 3-question mini test</b> above.
                         </p>
                       </div>
                     )}
@@ -1332,10 +1758,36 @@ export default function PahalTestApp() {
                       </div>
                     ) : (
                       <div className="box" style={{ marginTop: "18px" }}>
-                        <p>
+                        <p style={{ margin: 0 }}>
                           No study material assigned to{" "}
-                          <b>{activeCourseTitle}</b> batches yet.
+                          <b>{activeCourseTitle}</b> batches yet. You can try
+                          the free lesson{" "}
+                          <button
+                            type="button"
+                            className="textlink"
+                            onClick={() => openLesson(activeArtIdx)}
+                          >
+                            “{material[activeArtIdx].lesson.title}”
+                          </button>
+                          .
                         </p>
+                      </div>
+                    )}
+
+                    {generalNiftMaterials.length > 0 && (
+                      <div style={{ marginTop: "32px" }}>
+                        <h3 style={{ marginBottom: "6px" }}>
+                          General NIFT Resources (Shared across degrees)
+                        </h3>
+                        <p className="meta" style={{ marginBottom: "14px" }}>
+                          Shared NIFT study material kept separate from{" "}
+                          {activeCourseTitle}-specific files.
+                        </p>
+                        <div className="cards">
+                          {generalNiftMaterials.map((m, idx) =>
+                            renderMaterialCard(m, idx)
+                          )}
+                        </div>
                       </div>
                     )}
                   </>
@@ -1343,8 +1795,10 @@ export default function PahalTestApp() {
 
               {tab === 2 &&
                 (() => {
-                  const coursePapers = livePastPapers.filter((p) =>
-                    matchesCourseItem(activeCourseTitle, p.course, p.title)
+                  const coursePapers = livePastPapers.filter(
+                    (p) =>
+                      !isDraftOrFiller(p.title, p.course) &&
+                      matchesCourseItem(activeCourseTitle, p.course, p.title)
                   );
                   const years = [
                     ...new Set(
@@ -1359,9 +1813,11 @@ export default function PahalTestApp() {
                     <>
                       <div className="spread">
                         <div>
-                          <h2>{activeCourseTitle} Past Papers</h2>
+                          <h2>{activeCourseTitle} Free Past Papers</h2>
                           <p style={{ marginTop: "6px" }}>
-                            Previous year question papers for {activeCourseTitle}.
+                            Free previous-year papers, reconstructions, and
+                            sample mocks for {activeCourseTitle} (kept separate
+                            from paid printed editions).
                           </p>
                         </div>
                         {years.length > 0 && (
@@ -1390,14 +1846,26 @@ export default function PahalTestApp() {
                         <div className="list">
                           {visiblePapers.map((p) => {
                             const isSaved = db.marked.includes(`pp-${p.id}`);
+                            const kind = p.paperKind || classifyPaperKind(p.title);
                             return (
                               <article key={p.id} className="row">
                                 <div
                                   className="flex"
-                                  style={{ gap: "14px", flexWrap: "wrap" }}
+                                  style={{ gap: "12px", flexWrap: "wrap" }}
                                 >
                                   <span className="chip orange">
                                     {p.year || "PYQ"}
+                                  </span>
+                                  <span
+                                    className={`chip ${
+                                      kind === "Mock"
+                                        ? "lav"
+                                        : kind === "Reconstruction"
+                                        ? "mint"
+                                        : ""
+                                    }`}
+                                  >
+                                    {kind}
                                   </span>
                                   <div>
                                     <b style={{ display: "block" }}>{p.title}</b>
@@ -1445,9 +1913,23 @@ export default function PahalTestApp() {
                         </div>
                       ) : (
                         <div className="box" style={{ marginTop: "18px" }}>
-                          <p>
-                            No past papers available for{" "}
-                            <b>{activeCourseTitle}</b> yet.
+                          <p style={{ margin: 0 }}>
+                            No free digital past papers uploaded for{" "}
+                            <b>{activeCourseTitle}</b> yet.{" "}
+                            {shopEdition && (
+                              <>
+                                Printed edition ({shopEdition.years}) is
+                                available for <b>{shopEdition.price}</b> in the{" "}
+                                <button
+                                  type="button"
+                                  className="textlink"
+                                  onClick={openShop}
+                                >
+                                  Exam Paper Shop
+                                </button>
+                                .
+                              </>
+                            )}
                           </p>
                         </div>
                       )}
@@ -1600,7 +2082,7 @@ export default function PahalTestApp() {
           </section>
         )}
 
-        {page === "test" && isExamValid && running && (
+        {/* {page === "test" && isExamValid && running && (
           <div className="testbody">
             <div className="narrow section">
               <div className="spread">
@@ -1680,7 +2162,7 @@ export default function PahalTestApp() {
               </p>
             </div>
           </div>
-        )}
+        )} */}
 
         {page === "review" &&
           isExamValid &&
@@ -2135,141 +2617,43 @@ export default function PahalTestApp() {
 
             {modalState.type === "choose" && (
               <div className="matches">
-                {liveCategories.length > 0 && modalCategoryObj ? (
-                  <>
+                {EXAM_CHOICES.map((choice) => {
+                  const isSelected = selectedExamKey
+                    ? selectedExamKey === choice.key
+                    : examIdx === choice.artIdx;
+                  return (
                     <button
+                      key={choice.key}
                       type="button"
-                      className="btn"
-                      style={{
-                        justifySelf: "start",
-                        minHeight: "36px",
-                        padding: "6px 12px",
-                        fontSize: "0.84rem",
-                        marginBottom: "4px",
+                      className={`match${isSelected ? " chosen" : ""}`}
+                      onClick={() => {
+                        closeModal();
+                        if (modalState.mode.startsWith("hub:")) {
+                          const targetTab =
+                            Number(modalState.mode.split(":")[1]) || 0;
+                          openExamChoice(choice, targetTab);
+                        } else {
+                          handleAction(`${modalState.mode}:${choice.artIdx}`);
+                        }
                       }}
-                      onClick={() => setModalCategoryObj(null)}
                     >
-                      ← All Categories
+                      <img
+                        src={choice.logo}
+                        alt={choice.name}
+                        className="art"
+                        style={{
+                          width: "44px",
+                          height: "44px",
+                          objectFit: "contain",
+                        }}
+                      />
+                      {choice.name}
+                      <span className="meta">
+                        {choice.subtitle}
+                      </span>
                     </button>
-                    {getCoursesForCategory(modalCategoryObj).map((c, i) => {
-                      const artIdx = getCourseArtIdx(c.title, i);
-                      const isSelected = selectedCourseObj
-                        ? selectedCourseObj.title === c.title
-                        : examIdx === artIdx;
-                      return (
-                        <button
-                          key={c.id || c.title}
-                          type="button"
-                          className={`match${isSelected ? " chosen" : ""}`}
-                          onClick={() => {
-                            setModalCategoryObj(null);
-                            closeModal();
-                            if (modalState.mode.startsWith("hub:")) {
-                              const targetTab =
-                                Number(modalState.mode.split(":")[1]) || 0;
-                              openHub(artIdx, targetTab, 0, c);
-                            } else {
-                              handleAction(`${modalState.mode}:${artIdx}`);
-                            }
-                          }}
-                        >
-                          {modalCategoryObj.icon ? (
-                            <img
-                              src={modalCategoryObj.icon}
-                              alt={c.title}
-                              className="art"
-                            />
-                          ) : (
-                            <span
-                              dangerouslySetInnerHTML={{
-                                __html: examArtSvg(artIdx),
-                              }}
-                            />
-                          )}
-                          {c.title}
-                          <span className="meta">
-                            {c.category || detail[artIdx] || "Course"}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </>
-                ) : liveCategories.length > 0 ? (
-                  liveCategories.map((cat, i) => {
-                    const artIdx = getCourseArtIdx(cat.name, i);
-                    const catCourses = getCoursesForCategory(cat);
-                    return (
-                      <button
-                        key={cat.id || cat.name}
-                        type="button"
-                        className="match"
-                        onClick={() => {
-                          if (catCourses.length === 1) {
-                            closeModal();
-                            if (modalState.mode.startsWith("hub:")) {
-                              const targetTab =
-                                Number(modalState.mode.split(":")[1]) || 0;
-                              openHub(artIdx, targetTab, 0, catCourses[0]);
-                            } else {
-                              handleAction(`${modalState.mode}:${artIdx}`);
-                            }
-                          } else {
-                            setModalCategoryObj(cat);
-                          }
-                        }}
-                      >
-                        {cat.icon ? (
-                          <img src={cat.icon} alt={cat.name} className="art" />
-                        ) : (
-                          <span
-                            dangerouslySetInnerHTML={{
-                              __html: examArtSvg(artIdx),
-                            }}
-                          />
-                        )}
-                        {cat.name}
-                        <span className="meta">
-                          {catCourses.length}{" "}
-                          {catCourses.length === 1 ? "Course" : "Courses"} →
-                        </span>
-                      </button>
-                    );
-                  })
-                ) : (
-                  liveCourses.map((c, i) => {
-                    const artIdx = getCourseArtIdx(c.title, i);
-                    const isSelected = selectedCourseObj
-                      ? selectedCourseObj.title === c.title
-                      : examIdx === artIdx;
-                    return (
-                      <button
-                        key={c.id || c.title}
-                        type="button"
-                        className={`match${isSelected ? " chosen" : ""}`}
-                        onClick={() => {
-                          closeModal();
-                          if (modalState.mode.startsWith("hub:")) {
-                            const targetTab =
-                              Number(modalState.mode.split(":")[1]) || 0;
-                            openHub(artIdx, targetTab, 0, c);
-                          } else {
-                            handleAction(`${modalState.mode}:${artIdx}`);
-                          }
-                        }}
-                      >
-                        <span
-                          dangerouslySetInnerHTML={{
-                            __html: examArtSvg(artIdx),
-                          }}
-                        />
-                        {c.title}
-                        <span className="meta">
-                          {c.category || detail[artIdx] || "Course"}
-                        </span>
-                      </button>
-                    );
-                  })
-                )}
+                  );
+                })}
               </div>
             )}
 
